@@ -23,16 +23,17 @@ export default function RootLayout() {
 
   // Behind the screens: what shows while the keyboard opens or a screen turns.
   useEffect(() => {
-    void SystemUI.setBackgroundColorAsync(colors.bg);
-  }, [colors.bg]);
+    void SystemUI.setBackgroundColorAsync(colors.ground);
+  }, [colors.ground]);
 
   return (
     <I18nextProvider i18n={i18n}>
-      <StatusBar style="auto" />
+      {/* Light words on the green bar, day and night. */}
+      <StatusBar style="light" />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: colors.bg },
+          contentStyle: { backgroundColor: colors.ground },
         }}
       />
     </I18nextProvider>

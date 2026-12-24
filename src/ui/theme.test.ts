@@ -1,4 +1,4 @@
-import { mix, themes, type Colors } from "./theme";
+import { themes, type Colors } from "./theme";
 
 // WCAG 2's contrast ratio.
 function luminance(hex: string): number {
@@ -13,32 +13,47 @@ function contrast(a: string, b: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-test("mix is the stylesheet's color-mix", () => {
-  expect(mix("#000000", "#ffffff", 0.1)).toBe("#e6e6e6");
-  expect(mix("#17663a", "#ffffff", 1)).toBe("#17663a");
-});
+type Pair = [keyof Colors, keyof Colors];
 
-describe.each(["desk", "night"] as const)("%s", (name) => {
+const surfaces = ["ground", "surface", "sunk"] as const;
+
+describe.each(["day", "night"] as const)("by %s", (name) => {
   const colors = themes[name];
-  const surfaces = ["bg", "surface", "surface2"] as const;
+  const tooFaint = (pairs: Pair[], least: number) =>
+    pairs.filter(([a, b]) => contrast(colors[a], colors[b]) < least);
 
-  test("its text reads in bright sun: 7:1", () => {
-    for (const s of surfaces)
-      expect(contrast(colors.text, colors[s])).toBeGreaterThanOrEqual(7);
-    expect(contrast(colors.onAccent, colors.accent)).toBeGreaterThanOrEqual(7);
+  test("what a driver must read in bright sun is 7:1", () => {
+    const pairs: Pair[] = [
+      ...surfaces.map((s): Pair => ["ink", s]),
+      ["on-green", "green"],
+      ["on-late", "late"],
+      ["white", "bar"],
+      ["ink", "late-soft"],
+      ["ink", "bad-soft"],
+    ];
+    expect(tooFaint(pairs, 7)).toEqual([]);
   });
 
   test("every other text colour is at least 4.5:1", () => {
-    const pairs: [keyof Colors, keyof Colors][] = [
-      ...surfaces.map((s): [keyof Colors, keyof Colors] => ["muted", s]),
-      ["good", "goodBg"],
-      ["warn", "warnBg"],
-      ["bad", "badBg"],
-      ["info", "infoBg"],
+    const pairs: Pair[] = [
+      ...surfaces.map((s): Pair => ["mute", s]),
+      ["green", "surface"],
+      ["green-deep", "green-soft"],
+      ["late-ink", "late-soft"],
+      ["bad-ink", "bad-soft"],
+      ["on-bad", "bad"],
     ];
-    for (const [text, behind] of pairs) {
-      const ratio = contrast(colors[text], colors[behind]);
-      expect([text, behind, ratio >= 4.5]).toEqual([text, behind, true]);
-    }
+    expect(tooFaint(pairs, 4.5)).toEqual([]);
+  });
+
+  test("the edges of what can be pressed, and the road, are 3:1", () => {
+    const pairs: Pair[] = [
+      ["edge", "ground"],
+      ["edge", "surface"],
+      ["line", "road"],
+      ["truck", "road"],
+      ["late", "road"],
+    ];
+    expect(tooFaint(pairs, 3)).toEqual([]);
   });
 });

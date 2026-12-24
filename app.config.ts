@@ -4,8 +4,8 @@ import type { ExpoConfig } from "expo/config";
 // this only if Kiflet holds kiflet.et (docs/migration.md, M0).
 const id = "et.kiflet.driver";
 
-const geist = "node_modules/@expo-google-fonts/geist";
-const geistMono = "node_modules/@expo-google-fonts/geist-mono";
+const barlow = "node_modules/@expo-google-fonts/barlow";
+const condensed = "node_modules/@expo-google-fonts/barlow-condensed";
 
 const config: ExpoConfig = {
   name: "Kiflet Driver",
@@ -18,7 +18,7 @@ const config: ExpoConfig = {
   orientation: "portrait",
   userInterfaceStyle: "automatic",
   icon: "./assets/icon.png",
-  backgroundColor: "#f5f4f0",
+  backgroundColor: "#edf1ed",
   android: {
     package: id,
     versionCode: 1,
@@ -28,7 +28,7 @@ const config: ExpoConfig = {
     adaptiveIcon: {
       foregroundImage: "./assets/icon-foreground.png",
       monochromeImage: "./assets/icon-foreground.png",
-      backgroundColor: "#1c1b18",
+      backgroundColor: "#00663a",
     },
     // docs/architecture.md, section 12, says why the app has each. What
     // libraries add beyond them is blocked; scripts/check-manifest.mjs checks.
@@ -70,25 +70,28 @@ const config: ExpoConfig = {
         android: {
           fonts: [
             {
-              fontFamily: "Geist",
+              fontFamily: "Barlow",
               fontDefinitions: [
-                { path: `${geist}/400Regular/Geist_400Regular.ttf`, weight: 400 },
-                { path: `${geist}/600SemiBold/Geist_600SemiBold.ttf`, weight: 600 },
+                { path: `${barlow}/400Regular/Barlow_400Regular.ttf`, weight: 400 },
+                { path: `${barlow}/600SemiBold/Barlow_600SemiBold.ttf`, weight: 600 },
               ],
             },
             {
-              fontFamily: "Geist Mono",
+              fontFamily: "Barlow Condensed",
               fontDefinitions: [
-                { path: `${geistMono}/700Bold/GeistMono_700Bold.ttf`, weight: 700 },
+                {
+                  path: `${condensed}/600SemiBold/BarlowCondensed_600SemiBold.ttf`,
+                  weight: 600,
+                },
               ],
             },
           ],
         },
         ios: {
           fonts: [
-            `${geist}/400Regular/Geist_400Regular.ttf`,
-            `${geist}/600SemiBold/Geist_600SemiBold.ttf`,
-            `${geistMono}/700Bold/GeistMono_700Bold.ttf`,
+            `${barlow}/400Regular/Barlow_400Regular.ttf`,
+            `${barlow}/600SemiBold/Barlow_600SemiBold.ttf`,
+            `${condensed}/600SemiBold/BarlowCondensed_600SemiBold.ttf`,
           ],
         },
       },
@@ -98,8 +101,8 @@ const config: ExpoConfig = {
       {
         image: "./assets/splash.png",
         imageWidth: 96,
-        backgroundColor: "#f5f4f0",
-        dark: { image: "./assets/splash-dark.png", backgroundColor: "#131312" },
+        backgroundColor: "#edf1ed",
+        dark: { image: "./assets/splash.png", backgroundColor: "#0d1210" },
       },
     ],
     [

@@ -21,10 +21,16 @@ What changed in each release, newest first.
   sizes and colours for cheap phones in sun, and the departures from the
   requirements.
 
+- **A new look,** the web app's: number plates, road signs and the road, by
+  day and by night, in place of Desk and Night. Barlow and Barlow Condensed
+  in place of Geist; larger titles and buttons; what matters most at 7:1 at
+  night as well as by day; Home with the green bar, and an open road when
+  there is no load; the icon and the splash are the letter ቅ on a green
+  plate. The other screens are drawn (`docs/design.md`, section 14).
 - **The empty app** (`docs/migration.md`, M1): Expo SDK 58 with
   expo-router and strict TypeScript. It opens to a Home with no loads, in
-  English or Amharic as the phone is set, in Desk or Night, with Geist and
-  the design's type sizes built in. The native modules M2 to M5 use
+  English or Amharic as the phone is set, by day or by night, with the design's
+  fonts and type sizes built in. The native modules M2 to M5 use
   (SQLite, SecureStore, location, camera, notifications) are in from the
   start, so a development build lasts until then. Android's backup is off,
   and background location, the microphone and shared storage are blocked:

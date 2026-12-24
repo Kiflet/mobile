@@ -85,7 +85,7 @@ npm run doctor           # the versions the Expo SDK works with
   in `src/i18n` (same keys; a test checks), the words for the server's
   codes from the config's `labels`.
 - **Built for cheap phones in bright sun:** large tap targets (48 px and
-  up), high contrast, the Desk and Night colours, small photos, little
+  up), high contrast, the day and night colours, small photos, little
   storage.
 - **Native changes need a store release;** JavaScript changes go out with
   EAS Update. Know which one a change is before merging it.

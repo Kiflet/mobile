@@ -685,7 +685,7 @@ prompts.
 | Battery saver | Off, or On. It also turns on by itself below 20% when not charging, as today |
 | Vibrate for messages | On or Off |
 | Share my location | On, or Paused: "The office will see 'location paused'." (AC-019.6). Paused lasts until turned on again; starting a trip asks "Share your location again?" |
-| Look | Phone's setting, Light (Desk), Dark (Night) |
+| Look | Phone's setting, Day, Night |
 | Send now | a sync, and when the last one was (AC-015.4) |
 | Storage and data | space used by Kiflet; updates waiting; data used today and this month (AC-026.3, AC-014.6) |
 | Delete everything on this phone | a second confirmation that names what would be lost: "2 deliveries have not been sent and will be lost." (AC-026.4) |
@@ -810,30 +810,46 @@ config's `labels` bring it to the app.
 
 ## 14. The look
 
-Desk (light) and Night (dark), from `@kiflet/tokens`, the same colours as
-the dashboard. The app follows the phone's setting; the driver can fix it
-to one (section 11). Desk is the better choice in sun.
+By day and by night, from `@kiflet/tokens`, the same as the web app's
+(Kiflet/web's `docs/design.md`, section 16): number plates, road signs and
+the road. It replaced Desk and Night on 2026-12-24. The app follows the
+phone's setting; the driver can fix it to one (section 11). Day is the
+better choice in sun. Every screen is on the design canvas, on its page
+"Driver app": [Kiflet redesign](https://claude.ai/artifact/96yLdNtfBkvqcDpYVq6AKi)
+(private to the product owner until shared). It shows the look; where it
+and this document differ on what a screen does, this document wins.
+
+- **The green bar** at the top of Home holds the sending pill, the GPS
+  sign, the driver and their plate; on other screens, the way back and the
+  title.
+- **The road sign** says where to go: the town, large enough to read from
+  the driver's seat, with its other name above it.
+- **The number plate** is how the vehicle is written, laid out as on the
+  truck.
+- **The road,** two lanes and a truck, fills Home when there is no load.
 
 ### Type
 
 | Use | Size (sp) | Weight | Notes |
 |---|---|---|---|
-| Load reference (7K3M) | 34 | 700 | Geist Mono, tabular |
-| Screen title | 24 | 600 | |
-| Section heading | 20 | 600 | |
-| Body | 18 | 400 | line height 1.4; 1.5 for Ethiopic |
-| Secondary | 15 | 400 | never smaller than 14 |
-| Main button | 20 | 600 | |
+| The town on the road sign | 48 | 600 | Barlow Condensed |
+| Screen title | 36 | 600 | Barlow Condensed; 27 in the bar |
+| Section heading, load reference (7K3M) | 24 | 600 | Barlow Condensed |
+| Main button | 26 | 600 | Barlow Condensed |
+| Body | 18 | 400 | Barlow; line height 1.4, 1.55 for Ethiopic |
+| Secondary | 16 | 400 | Barlow; never smaller |
 
-Latin text uses Geist (bundled, as on the dashboard); Ethiopic uses the
-phone's own font (Noto Sans Ethiopic on most Android phones), tried on the
-pilot's phones before deciding whether to bundle one.
+Barlow is drawn from highway signs and number plates, and its condensed
+cut lets a town's name be large and still fit a 360 dp phone. Both are
+bundled. Ethiopic uses the phone's own font (Noto Sans Ethiopic on most
+Android phones), tried on the pilot's phones before deciding whether to
+bundle one.
 
 ### Sizes
 
 | Element | Size |
 |---|---|
-| Main button | full width, 64 dp tall, at the bottom |
+| Main button | full width, 76 dp tall, at the bottom |
 | Other buttons, list rows, reasons | 56 dp tall |
 | Any tap target | 48 × 48 dp at least, 8 dp apart |
 | Screen padding | 16 dp |
@@ -841,14 +857,14 @@ pilot's phones before deciding whether to bundle one.
 
 ### Colour
 
-- Text has a contrast of 7:1 or more against its background in Desk
-  (WCAG AAA, for sun), 4.5:1 at least everywhere.
-- Each status has a token (`status.assigned`, `status.in_transit`,
-  `status.delayed`, `status.problem`, `status.arrived`,
-  `status.delivered`, `status.cancelled`) and always shows with its word
-  and its icon.
-- Red is kept for what needs action now; amber for waiting; green for
-  done.
+- What a driver must read in sun has a contrast of 7:1 or more by day and
+  by night (WCAG AAA): the text, the main button, the bar, what is late.
+  Everything else has 4.5:1 at least. Tests check both.
+- Each status has its look in the package's `status` and always shows with
+  its word and its icon.
+- Green is what to press and what is going well; yellow says late or
+  waiting on the driver, and is the road's line; red is kept for trouble
+  that needs action now.
 
 ### Icons, motion, sound
 
@@ -863,7 +879,7 @@ pilot's phones before deciding whether to bundle one.
 ## 15. Accessibility
 
 The documents name no standard. The app aims at WCAG 2.2 AA as it applies
-to native apps, and AAA contrast in Desk.
+to native apps, and AAA contrast for what matters most.
 
 - Every control has a TalkBack label and role; the sending pill, the GPS
   indicator, toasts and notices are announced when they change.
