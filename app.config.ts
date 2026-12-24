@@ -120,6 +120,8 @@ const config: ExpoConfig = {
         cameraPermission: "Kiflet needs the camera to photograph the delivery.",
         recordAudioAndroid: false,
         // Google's scanner adds 6 MB to the APK, and Kiflet scans nothing.
+        // This works only because package.json has expo-camera built from
+        // source: Expo's prebuilt one always brings the scanner.
         barcodeScannerEnabled: false,
       },
     ],

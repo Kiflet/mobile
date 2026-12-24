@@ -84,6 +84,10 @@ jobs:
           "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
           echo "${apk}: $(du -m "$apk" | cut -f1) MB (budget: 30 MB)" | tee -a "$GITHUB_STEP_SUMMARY"
           node scripts/check-manifest.mjs manifest.txt
+          if unzip -l "$apk" | grep barhopper; then
+            echo "The barcode scanner is in the APK (app.config.ts, expo-camera)."
+            exit 1
+          fi
       - name: Start an emulator
         if: matrix.abi == 'x86_64'
         env:
