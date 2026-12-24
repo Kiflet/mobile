@@ -90,7 +90,7 @@ The API's conventions, the same for every client:
 | Codes as `{ "code", "label" }`, the label in the reader's language and for the reader's audience | sends `Accept-Language` with the driver's language, and shows the label |
 | Enums are open | a status, reason or code the app doesn't know shows with its label, and never fails |
 | Times in RFC 3339, in UTC | shown in the company's time zone (`docs/design.md`, section 13) |
-| `Idempotency-Key` on every create | sent with an upload request and a diagnostics report; the sync's items are idempotent by `client_id` instead |
+| `Idempotency-Key` on every create | sent with a diagnostics report. The sync's items are idempotent by `client_id` instead, and asking to upload the same file again gives the same key |
 | `X-Request-Id` on every answer; `429` with `Retry-After` | logged; waits as told |
 | What every request from the app carries | `X-App-Version`, `X-App-Build` and `X-App-Platform` (section 11) |
 
@@ -103,7 +103,7 @@ The API's conventions, the same for every client:
 | Framework | Expo (the newest SDK when the work starts, then one SDK at a time), React Native's New Architecture, TypeScript `strict` | managed native code, EAS builds and updates |
 | Navigation | expo-router, one stack | typed routes; deep links from push |
 | Local database | expo-sqlite with Drizzle ORM and its migrations | SQL with types; the same schema in the app and in Node tests |
-| Reading data | Drizzle's live queries (`useLiveQuery`, on expo-sqlite's change listener) | screens re-render when the sync engine writes. Screens never read the network, so a server-state cache (TanStack Query) has nothing to do |
+| Reading data | `useLive` (`src/state/phone.tsx`): a read of the database, run again after each change, on expo-sqlite's change listener | screens re-render when the sync engine writes. Not Drizzle's `useLiveQuery`, which follows one table: a load as the driver sees it comes from several. Screens never read the network, so a server-state cache (TanStack Query) has nothing to do |
 | App state | Zustand, only for what isn't in SQLite (connectivity, a sync in flight) | |
 | Connectivity | @react-native-community/netinfo | |
 | Location | expo-location with expo-task-manager, as an Android foreground service | GPS with the screen off (section 6) |
@@ -187,16 +187,16 @@ task's runtime may write too.
 
 | Table | Main columns | Notes |
 |---|---|---|
-| `shipments` | `driver_id`, `id`, `tracking_number`, `ref`, `status`, `status_reason`, `priority`, `eta`, `delivered_at`, `updated_at`, `json` | the server's copy, replaced whole when a sync brings the load. Columns only for what the app filters, sorts or changes; everything else (the places, the people, the cargo) is read from `json`, the server's whole object, typed by `@kiflet/api`, so it is stored once and a new server field needs no migration. Keyed by driver and load: a load can pass between two drivers who share a phone |
+| `shipments` | `driver_id`, `id`, `tracking_number`, `ref`, `status`, `status_reason`, `priority`, `eta`, `delivered_at`, `updated_at`, `removed_reason`, `json` | the server's copy, replaced whole when a sync brings the load. Columns only for what the app filters, sorts or changes; everything else (the places, the people, the cargo) is read from `json`, the server's whole object, typed by `@kiflet/api`, so it is stored once and a new server field needs no migration. A load taken away that has a draft or items not yet sent stays, with the reason in `removed_reason`, until they are gone. Keyed by driver and load: a load can pass between two drivers who share a phone |
 | `outbox` | `seq` (insertion order), `client_id` (UUID, unique), `driver_id`, `kind` (`status`, `pod`, `message`), `shipment_id`, `payload` (JSON), `recorded_at`, `send_after`, `attempts`, `last_error` | sent in `seq` order per load (section 5); a move waits until `send_after`, 5 s, for the driver's Undo (`docs/design.md`, section 5); deleted when the server has answered for good |
 | `positions` | `seq`, `client_id`, `driver_id`, `shipment_id`, `lat`, `lng`, `accuracy_m`, `speed_kph`, `heading`, `battery`, `mocked`, `recorded_at` | sent in batches; deleted when accepted; capped (below) |
 | `files` | `id`, `driver_id`, `owner` (a draft, or an outbox `client_id`), `kind` (`photo`, `signature`), `uri`, `bytes`, `md5`, `taken_at`, `lat`, `lng`, `storage_key`, `state` (`local`, `uploading`, `uploaded`) | a delivery in the outbox waits until its files are uploaded; a photo keeps when and where it was taken (AC-021.3, AC-021.4) |
 | `drafts` | `shipment_id`, `driver_id`, `form` (JSON), `updated_at` | a delivery being recorded (`docs/design.md`, section 6) |
-| `messages` | `driver_id`, `id`, `shipment_id`, `kind`, `from`, `body`, `note`, `at`, `seen_at` | from the office, and the driver's own once confirmed |
-| `notices` | `id` (the refused item's `client_id`), `driver_id`, `shipment_ref`, `code`, `message`, `at` | shown until dismissed, across restarts |
+| `messages` | `driver_id`, `id`, `shipment_id`, `tracking_number`, `kind`, `from`, `body`, `note`, `at`, `seen_at` | from the office, and the driver's own once confirmed; the newest 100 |
+| `notices` | `id` (the refused item's `client_id`, or the removed load), `driver_id`, `shipment_ref`, `kind` (`refusal`, `removal`), `code`, `message`, `at` | shown until dismissed, across restarts |
 | `settings` | `driver_id`, `key`, `value`, `changed_at`, `confirmed` | language, battery saver, vibrate on messages, share location; a change waits for the next sync |
 | `meta` | `key`, `value` | each driver's cursor and last sync, the server time offset, the driver's profile, the server's config and its ETag, device ID, the sync lease, the server-object schema version |
-| `diag_log` | `seq`, `at`, `kind`, `detail` | the last 1,000 events (syncs, errors, permission and service changes), with no customer data (section 13) |
+| `diag_log` | `seq`, `at`, `kind`, `detail` | the last 500 events (syncs, errors, permission and service changes), with no customer data (section 13) |
 | `usage` | `day`, `bytes_up`, `bytes_down` | data used by the app, shown in the menu |
 
 Rules:
@@ -333,11 +333,13 @@ stateDiagram-v2
    sends them over several syncs.
 4. **Size:** gzip; under the server's limits. A `413` halves every batch
    and tries again.
-5. **No files inline:** a delivery carries the storage keys of its files,
+5. **One run, many round trips:** a run goes on until nothing is left to
+   send or take, at most 50 round trips, then asks to be run again.
+6. **No files inline:** a delivery carries the storage keys of its files,
    uploaded first (section 7). Inline photos are the PWA's way, accepted
    until the PWA goes (the backend's phase 6).
-6. **Timeouts:** 60 s; the server allows 4 minutes, so it never cuts a
-   request the app is still waiting for (audit M8).
+7. **Timeouts:** 60 s, 90 s for a file; the server allows 4 minutes, so it
+   never cuts a request the app is still waiting for (audit M8).
 
 ### Applying a response, in one transaction
 
@@ -373,6 +375,7 @@ stateDiagram-v2
 | `held_for_review` | the delivery is kept, for the office to review | no | "Your delivery for … is with the office to check" |
 | `not_found` | no such load for this driver | no | "Not applied: … is no longer yours" |
 | `invalid` | the item can't be read | no | "Not applied", with the words that came with it; logged |
+| `files_missing` | the storage doesn't have the delivery's photos or signature | yes | nothing: they are uploaded again, then the delivery is sent |
 | `server_error` | the server failed | yes | nothing: it is sent again |
 
 ### Errors
@@ -381,12 +384,13 @@ stateDiagram-v2
 |---|---|---|
 | No connection, or a timeout | no signal, or the server can't be reached | keeps everything; backs off; the pill says **No signal** or **Server not reachable** |
 | A round trip over 10 s, or repeated failures while the phone says it's online | weak signal | the pill says **Weak signal**; smaller batches |
-| `401` | signed out elsewhere, PIN reset, token expired | deletes the token; hides this driver's loads and messages; keeps the outbox and drafts; the sign-in screen says how many updates wait |
+| `401`, or `403` with another code than the next row's | signed out elsewhere, PIN reset, token expired; the driver deactivated | deletes the token; hides this driver's loads and messages; keeps the outbox and drafts; the sign-in screen says how many updates wait |
 | `403` with code `tenant_suspended` | the company's account is paused | keeps everything; a banner; tries again every 10 minutes |
 | `413` | request too big | halves the batches and tries again |
 | `426` `app_too_old` | this version is too old | the update screen; keeps everything |
 | `429` | too many requests | waits for `Retry-After` |
 | `5xx` | the server failed | backs off |
+| any answer without one of Kiflet's codes, or a `200` that isn't JSON | not Kiflet: a proxy, or a Wi-Fi's sign-in page | as no answer. It never signs the driver out |
 
 **Backoff:** 30 s, 1, 2, 5 and 10 minutes, then every 10, each ±20% at
 random so phones that lost signal together don't come back together (the
@@ -514,9 +518,10 @@ report why one happened (section 13).
 5. **Saving** is one transaction: the load becomes delivered locally, a
    `pod` outbox row is written, the draft's files are handed to it, and the
    draft is deleted.
-6. **Uploads:** `POST /api/v1/driver/uploads`, with an `Idempotency-Key`,
-   sends each file's kind, size and MD5, and gets back a storage key and a
-   presigned PUT URL for each, to Garage at `files.kiflet.et`. The keys are
+6. **Uploads:** `POST /api/v1/driver/uploads` sends each file's kind, size
+   and MD5, and gets back a storage key and a presigned PUT URL for each, to
+   Garage at `files.kiflet.et`. The same file gets the same key when asked
+   for again, and the answer says when the storage has it already. The keys are
    bound to the driver and their company, and storage checks each upload
    by its size and MD5, so it refuses a damaged file. Each file is PUT
    whole (they are small) and retried with the sync's backoff; the `files`
@@ -674,7 +679,9 @@ release.
 | `VIBRATE`, `INTERNET` | manifest | a tap felt, a message from the office; the sync |
 
 Libraries add a few of their own that Android grants without asking
-(network state, staying awake for a push, the number on the icon).
+(network state, staying awake for a push, the number on the icon). What a
+library adds and the app doesn't use is blocked in `app.config.ts`: the
+microphone, shared storage, the fingerprint, the Wi-Fi's state (NetInfo's).
 `scripts/check-manifest.mjs` lists them, and CI fails an APK that asks for
 anything else.
 
@@ -760,8 +767,8 @@ possible and in the pilot otherwise.
 | Kind | Tool | What |
 |---|---|---|
 | Unit, in Node | Jest, with the Drizzle schema on better-sqlite3 | `effective()`, the GPS interval choice, distances; the sync engine against a fake API: lost responses, a refused item, a load removed while offline with each reason, a draft kept for a removed load, a full download keeping items not yet sent, each refusal code, `config_etag` changed, `more`, `401`, `403`, `413`, `426`, `429`, the per-load order, a day of positions, two runtimes racing for the lease; every past schema migrating to the current one; the en/am key check |
-| Contract | the fake API's answers checked against the schemas of `v1.yaml`, at the version of `@kiflet/api` the app uses | the fake can't drift from the real API |
-| Against the backend | the real sync engine against the backend's published image (`ghcr.io/kiflet/backend`, with `ghcr.io/kiflet/sandbox`), started at a pinned tag with the demo data by the compose file the backend publishes for its clients' CI (nightly) | sign in as `0912345601` (PIN `2580`), sync, change a status offline, deliver |
+| Contract | the fake API's answers (`test/server.ts`) typed by `@kiflet/api`, at the version the app uses, so `npm run typecheck` checks them | the fake can't drift from the real API |
+| Against the backend | the real sync engine against the backend's published image (`ghcr.io/kiflet/backend`, with `ghcr.io/kiflet/sandbox`), started at a pinned commit with the demo data by the backend's `deployments/clients/compose.yml` (`test/conformance`, nightly, and on a pull request that changes the core) | the cases of the conformance gate (`docs/migration.md`, M2). The office is played through the dashboard's forms until the API has its operations |
 | Components | React Native Testing Library | each screen's states: offline, waiting, refused, empty, paused, update required |
 | End to end | Maestro on an Android emulator, against the backend's published image with the demo data; against staging before a release | sign in, start the trip, go offline, deliver with a photo and a signature, come back online, see the delivery through the API; a conflict (cancelled while offline); a forced update; the position set with `adb emu geo fix` |
 | Upgrades | the previous production build, then the new one | items left waiting in the old build send from the new one; a rolled-back update opens the database |
@@ -780,12 +787,14 @@ app/                       expo-router screens
   (app)/loads/[id]/index.tsx  …/deliver.tsx  …/signature.tsx  …/report/[kind].tsx  …/message.tsx
   (app)/messages.tsx  (app)/menu/…
   update.tsx               update required
+  debug.tsx                the sync engine by hand; not in the store's build
 src/
   actions/                 move (every status, from the config) and its undo, deliver, message, settings
   domain/                  effective(), config helpers, geo, GPS rules (no I/O)
   data/                    schema.ts, migrations, queries
-  platform/                what the core takes from the phone: the database file, the clock, IDs
-  sync/                    engine, request building, applying, backoff, lease
+  platform/                what the core takes from the phone: the database file, the clock, IDs, the token, files, the battery; when to sync
+  session/                 signing in and out, the PIN, whose token it is
+  sync/                    engine, request building, applying, backoff, lease, scheduler
   location/                the task, start and stop, state changes
   media/                   camera, compression, drafts' files
   uploads/                 presigned uploads
@@ -793,14 +802,15 @@ src/
   api/                     client over @kiflet/api, version headers, gzip, byte counts
   i18n/                    en.json, am.json
   ui/                      theme from @kiflet/tokens, components
-  state/                   Zustand stores
+  state/                   what screens take from the phone (usePhone, useLive, useWork); Zustand stores
 assets/                    icon, splash, fonts
 plugins/                   Expo config plugins (boot reminder, manifest flags)
 app.config.ts              Expo config (package, permissions, plugins, updates)
 eas.json                   build profiles
 .maestro/                  end-to-end flows
 docs/                      this file, design.md, migration.md
-test/                      what the tests share: a phone in memory
+test/                      what the tests share: a phone in memory, a driver, a fake API
+  conformance/             the engine against the real backend
 ```
 
 ---
@@ -845,4 +855,6 @@ burst of phones coming back into signal waits in a queue.
 | The device block stored from M4, not M6 | reading the field test from the server | the field test's figures are read on each phone |
 | The update screen's links in the config (`update_urls`: Play, and the website's APK) | changing them without a release | built into the app |
 | Pushes that carry no customer's name or phone | they show on a locked screen | |
+| A sign-in refused with codes that tell a wrong PIN from an office account (both `401` `unauthorized` today), and a locked account from a deactivated one (both `403` `forbidden`), with the time the lock ends | the app chooses its words by `code`, and says until when an account is locked (the parity checklist) | the sign-in screen (M3) shows the server's English words, without a time |
+| Location sharing among the settings the server keeps and returns | it follows the driver to another phone (`docs/design.md`, section 11) | it is said with every sync (`tracking_paused`) but stays with the phone |
 | A delivery kept when the receiver's phone number can't be read | today it is refused for good (`invalid`), and the signature and photos go with it, for a typo in an optional field | the delivery screen (M5) has to check the number before saving |

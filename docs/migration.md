@@ -137,8 +137,10 @@ Some of these can't change after the first store release.
 - [ ] **Expo organization and project** (owner: the Kiflet organization),
       EAS plan.
 - [ ] **Firebase project** for FCM (Android push), its key in EAS.
-- [ ] **GitHub Packages:** CI reads `@kiflet/api` and `@kiflet/tokens` with
-      a token of the organization's.
+- [ ] **GitHub Packages:** CI reads `@kiflet/api`, and the backend's and the
+      sandbox's images, with each run's own token, once each package's
+      settings let this repository read it (Package settings, "Manage
+      Actions access"); later `@kiflet/tokens` too.
 - [ ] **Crash reports:** Sentry's service, or GlitchTip on Kiflet's monitor
       server (the same SDK); decided with the web app.
 - [x] **Map tiles,** settled by the backend: vector tiles at
@@ -192,9 +194,15 @@ empty screen in both themes and both languages.
 
 ## M2: the database and the sync engine
 
-Steps 1 and 3 were built on 2026-12-24. The moves are one action, `move`,
-which takes the status the config names, so a move added on the server
-needs no release. The rest needs `@kiflet/api` from GitHub Packages.
+Built on 2026-12-24. The moves are one action, `move`, which takes the
+status the config names, so a move added on the server needs no release.
+The gate below passes against the backend's `main` of that day
+(`npm run conformance`), and runs nightly
+(`.github/workflows/conformance.yml`). It needs deliveries, so the sending
+half of M5's uploads came with it (`src/uploads`). The debug screen opens at
+`kiflet://debug`, in every build but the store's. Still to do before M2 is
+done: the debug screen used on a pilot phone, with a real signal lost and
+found.
 
 The heart of the app, built and tested before most screens. Steps 1 and 3
 need nothing from the backend and can start as M1 ends. The rest is built
@@ -238,7 +246,9 @@ messages, menu and settings; then the sending pill and sheet, notices,
 banners, the update screen and the ready check (its GPS rows wait for M4).
 As `docs/design.md` describes, with both languages from the start: the
 app's own words in `src/i18n`, the words for codes from the config's
-`labels` (the backend's phase 3, by M3).
+`labels` (the backend's phase 3, by M3). With the menu's storage page come
+**Delete everything on this phone** and the 30 days another driver's unsent
+items are kept (`docs/architecture.md`, section 10).
 
 Each screen is checked side by side with the PWA on the same pilot phone,
 with the same demo data: the same information, the same moves, the same
@@ -246,17 +256,21 @@ words unless the design changes them.
 
 ## M4: GPS in the background, and the field test
 
-1. The location task writing to SQLite, the foreground service and its
+1. The location task writing to SQLite, within the cap of
+   `docs/architecture.md`, section 4; the foreground service and its
    notification in both languages.
 2. Starting and stopping with the loads and the sharing setting; the
    states (moving, parked, saving) and their intervals from the config.
 3. The permission steps of the ready check, the battery-optimisation
    request, the maker-by-maker guidance, and the reminder after a restart.
-4. The device block in each sync (`docs/architecture.md`, section 13). The
+4. expo-background-task's sync, about every 15 minutes when nothing is
+   recording: it starts the app without its screens, as the location task
+   does.
+5. The device block in each sync (`docs/architecture.md`, section 13). The
    backend stores it per device by M6, and is asked to by M4, so the field
    test can be read from the server (`docs/architecture.md`, section 17);
    until then the field test's figures are read on each phone.
-5. **Check, on Android 10 to 16:** does a service started on screen, with
+6. **Check, on Android 10 to 16:** does a service started on screen, with
    "while using the app", keep recording with the screen off for hours,
    and after the app is swiped away? The answer decides whether the ready
    check asks for "Allow all the time" (`docs/architecture.md`, section 6).
@@ -283,8 +297,8 @@ the pilot, behind the same `src/location` interface.
    place check and reasons, saving in one transaction.
 2. **Uploads:** presigned PUTs checked by size and MD5
    (`POST /api/v1/driver/uploads`), and the delivery sent with storage
-   keys and each photo's time and place; the backend's phase 3 has them
-   ready before M5. Nothing goes inline: that is the PWA's way.
+   keys and each photo's time and place. Built with M2, whose gate needs
+   them. Nothing goes inline: that is the PWA's way.
 3. **Push:** token registration (`POST /api/v1/driver/push-token`), the
    four kinds of push, a sync on arrival, the right screen on tap, the
    Android channels.

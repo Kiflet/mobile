@@ -696,8 +696,10 @@ prompts.
 | About | version, build and update; what the app records and why |
 | Sign out | "3 updates have not been sent. They stay on this phone and are sent when you sign in again." **Sign out** and **Stay** |
 
-The language, battery saver, vibration and sharing settings are saved on
-the server and follow the driver (AC-026.6), as they do today.
+The language, battery saver and vibration settings are saved on the server
+and follow the driver (AC-026.6), as they do today. Sharing the location
+should too, once the server returns it (`docs/architecture.md`, section
+17); until then each phone has its own.
 
 ---
 
