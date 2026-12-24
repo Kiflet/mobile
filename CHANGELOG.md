@@ -21,6 +21,18 @@ What changed in each release, newest first.
   sizes and colours for cheap phones in sun, and the departures from the
   requirements.
 
+- **The empty app** (`docs/migration.md`, M1): Expo SDK 58 with
+  expo-router and strict TypeScript. It opens to a Home with no loads, in
+  English or Amharic as the phone is set, in Desk or Night, with Geist and
+  the design's type sizes built in. The native modules M2 to M5 use
+  (SQLite, SecureStore, location, camera, notifications) are in from the
+  start, so a development build lasts until then. Android's backup is off,
+  and background location, the microphone and shared storage are blocked:
+  CI checks the permissions in the APK it builds. CI also lints, checks
+  types, runs the tests (the two languages have the same keys, every text
+  colour has the contrast it needs) and keeps an APK per kind of phone for
+  14 days.
+
 ### Changed
 
 - **The plan, in line with the backend's revised plan of 2026-11-19**

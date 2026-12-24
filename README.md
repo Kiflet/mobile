@@ -16,7 +16,10 @@ Kiflet is three repositories:
 
 ## Status
 
-Planning. There is no app code yet: drivers use the PWA served by
+Started. The app opens to an empty Home, in both languages and both
+themes, and does nothing yet (milestone M1 of
+[`docs/migration.md`](docs/migration.md)); the database and the sync
+engine come next (M2). Drivers use the PWA served by
 Kiflet/backend at `/driver/`, frozen since 2026-11-19 except for fixes and
 what the pilot needs. The backend goes first: this app is built on its
 API, `/api/v1`, through the `@kiflet/api` package generated from its
@@ -35,7 +38,23 @@ specification.
 
 ## Running it
 
-Not yet. Milestone M1 of `docs/migration.md` adds the app, and this section with
-it: a development build (`eas build --profile development`), the backend
-from its published image (`ghcr.io/kiflet/backend`) with the demo data,
-and `npx expo start`.
+You need Node 22 or later.
+
+```bash
+npm ci
+npm run lint && npm run format:check && npm run typecheck && npm test
+npm run check:manifest   # the permissions Android is told about
+npm run doctor           # the versions the Expo SDK works with
+```
+
+**On a phone, as it is:** every run of CI keeps an APK for 14 days, one for
+64-bit phones (`arm64-v8a`) and one for 32-bit (`armeabi-v7a`), under the
+run's artifacts. It is signed with a debug key: for trying, never for a
+store.
+
+**On a phone, while changing it:** a development build, then `npm start`.
+Expo Go won't do: the app uses native code Expo Go doesn't have. With the
+Android SDK and Java 17, `npx expo run:android` builds one and installs it
+on the phone plugged in. Without them, Expo's servers build it
+(`eas build --profile development`), once the organization has an account
+(`docs/migration.md`, M0).

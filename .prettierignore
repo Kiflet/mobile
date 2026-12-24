@@ -1,0 +1,12 @@
+# Built or generated
+/node_modules
+/android
+/ios
+/.expo
+/dist
+/coverage
+/expo-env.d.ts
+package-lock.json
+
+# The documents keep their own line breaks and tables.
+*.md

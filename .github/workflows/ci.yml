@@ -1,0 +1,95 @@
+# On every pull request and every push to main: the checks and tests, and the
+# Android app built for each kind of phone, kept with the run for 14 days so
+# it can be put on one. Expo's servers take over the builds, and carry the
+# updates, once the organization has an account (docs/migration.md, M0).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to a pull request replaces its run; every commit on main runs.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  NODE_VERSION: "24"
+
+jobs:
+  checks:
+    name: Lint, types and tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - run: npm test -- --ci
+      - name: The permissions the app asks for
+        run: npm run check:manifest
+      - name: expo-doctor
+        run: npm run doctor
+
+  android:
+    name: Android, ${{ matrix.abi }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Many cheap phones run a 32-bit Android.
+        abi: [arm64-v8a, armeabi-v7a]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v6
+      - run: npm ci
+      - run: npx expo prebuild --platform android --no-install
+      # Signed with the debug key every Android project comes with: for
+      # trying on a phone, never for a store.
+      - name: Build
+        working-directory: android
+        env:
+          ABI: ${{ matrix.abi }}
+        run: ./gradlew :app:assembleRelease --no-daemon "-PreactNativeArchitectures=${ABI}"
+      - name: Check the permissions in the APK, and its size
+        env:
+          ABI: ${{ matrix.abi }}
+        run: |
+          apk="kiflet-driver-${ABI}.apk"
+          mv android/app/build/outputs/apk/release/app-release.apk "$apk"
+          aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort -V | tail -1)"
+          "$aapt2" dump xmltree --file AndroidManifest.xml "$apk" > manifest.txt
+          echo "${apk}: $(du -m "$apk" | cut -f1) MB (budget: 30 MB)" | tee -a "$GITHUB_STEP_SUMMARY"
+          node scripts/check-manifest.mjs manifest.txt
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with:
+          name: kiflet-driver-${{ matrix.abi }}
+          path: |
+            kiflet-driver-${{ matrix.abi }}.apk
+            manifest.txt
+          retention-days: 14
+          if-no-files-found: ignore
