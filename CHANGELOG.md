@@ -33,9 +33,20 @@ What changed in each release, newest first.
   colour has the contrast it needs), opens the app on an emulator with no
   network in both languages and themes, and keeps an APK per kind of phone
   for 14 days.
+- **The database and the driver's actions** (`docs/migration.md`, M2, steps 1
+  and 3), without screens yet. SQLite through Drizzle, migrated as the app
+  starts. Moving a load on, with its 5-second Undo; saving a delivery;
+  writing to the office; changing a setting: each writes to the phone in one
+  transaction and waits there for the sync. A phone's clock set back changes
+  neither the order of a load's items nor when they are sent. Tests run the
+  real schema in Node, bring every past schema to today's, and refuse a
+  migration that an older version of the app couldn't live with. CI checks
+  the database on the emulator too.
 
 ### Changed
 
+- **Dependabot leaves `react-dom` alone:** it moves with React, by the Expo
+  SDK.
 - **The plan, in line with the backend's revised plan of 2026-11-19**
   (Kiflet/backend `docs/audit-2026-11-19.md`): one API, `/api/v1`, with the
   driver's operations under `/api/v1/driver/*` and one specification,

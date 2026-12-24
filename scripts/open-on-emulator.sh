@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Installs the APK on the running emulator, turns the network off, and opens
 # the app in each language and theme. Fails unless Home's words are on the
-# screen; keeps a picture of each in screens/.
+# screen; keeps a picture of each in screens/. Then checks the database the app
+# made. Needs an emulator image that allows `adb root`, one without Google Play.
 #
 #   scripts/open-on-emulator.sh <apk>
 set -euo pipefail
@@ -42,3 +43,15 @@ open en no
 open en yes
 open am no
 open am yes
+
+# The tests run the database code on Node's SQLite; this is the phone's.
+migrations="$(node -p "require('./src/data/migrations/meta/_journal.json').entries.length")"
+adb root
+adb wait-for-device
+found="$(adb shell "sqlite3 /data/data/$app/files/SQLite/kiflet.db \
+  'PRAGMA user_version; PRAGMA journal_mode; SELECT count(*) FROM outbox;'" | tr -d '\r' | xargs)"
+if [ "$found" != "$migrations wal 0" ]; then
+  echo "The database is not as expected: \"$found\", not \"$migrations wal 0\"."
+  exit 1
+fi
+echo "The database has its $migrations migration(s)."

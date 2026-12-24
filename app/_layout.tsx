@@ -6,6 +6,8 @@ import { useEffect } from "react";
 import { I18nextProvider } from "react-i18next";
 
 import { preferredLanguage, startI18n } from "@/i18n";
+// Opened and migrated here, before any screen.
+import "@/platform/database";
 import { useTheme } from "@/ui/theme";
 
 const i18n = startI18n("en");

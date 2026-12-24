@@ -6,6 +6,26 @@ module.exports = defineConfig([
   expo,
   prettier,
   {
+    // The core runs in Node, where it is tested without a phone: what it needs
+    // from the phone comes in through `Work` (docs/architecture.md, section 3).
+    files: ["src/{actions,data,domain,sync}/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            "react",
+            "react-*",
+            "@react-native*",
+            "expo",
+            "expo-*",
+            "@/platform/*",
+          ],
+        },
+      ],
+    },
+  },
+  {
     ignores: ["node_modules/*", "android/*", "ios/*", ".expo/*", "dist/*", "coverage/*"],
   },
 ]);

@@ -22,8 +22,9 @@ Expo, TypeScript, Android first.
 
 ## State
 
-The app is empty: it opens to a Home with no loads (M1). The database and
-the sync engine come next (M2). Until it ships, the PWA in Kiflet/backend
+The app opens to a Home with no loads (M1). Under it are the database and the
+driver's actions (M2, steps 1 and 3), which no screen uses yet; sign-in and
+the sync engine come next. Until it ships, the PWA in Kiflet/backend
 is what drivers use, and it is the reference for how each screen must behave, except where
 `docs/design.md` says otherwise. The PWA has been frozen since
 2026-11-19: it gets fixes, and only what the pilot needs.
@@ -49,6 +50,13 @@ npm run doctor           # the versions the Expo SDK works with
 - A new permission goes in `app.config.ts`, `scripts/check-manifest.mjs`
   and `docs/architecture.md`, section 12, together. CI checks the built APK
   too, since a library can bring one of its own.
+- After a change to `src/data/schema.ts`, `npm run db:migration -- <name>`
+  writes the migration. Migrations only add (tables, nullable columns): a
+  rolled-back update must still open the database. Never edit one that has
+  shipped.
+- `src/actions`, `src/data`, `src/domain` and `src/sync` import no React and
+  no Expo module (lint checks). They run in Node, in the tests, on the real
+  schema (`test/phone.ts`).
 - Colours, type and sizes come from `src/ui/theme.ts`, never from a screen.
 
 ## Rules

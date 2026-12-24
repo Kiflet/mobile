@@ -10,3 +10,6 @@ package-lock.json
 
 # The documents keep their own line breaks and tables.
 *.md
+
+# Written by drizzle-kit
+/src/data/migrations/meta

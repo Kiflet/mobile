@@ -180,18 +180,21 @@ flowchart TB
 ## 4. The local database
 
 Drizzle schema in `src/data/schema.ts`; migrations run at start, before
-any screen.
+any screen (`src/data/migrate.ts`; `PRAGMA user_version` counts them). The
+database is in WAL mode, so a screen can read while a sync writes, and every
+transaction that writes takes the lock as it begins, since the location
+task's runtime may write too.
 
 | Table | Main columns | Notes |
 |---|---|---|
-| `shipments` | `id`, `driver_id`, `tracking_number`, `ref`, `status`, `status_reason`, `priority`, origin and destination (city, address, lat, lng, precise), `tolerance_m`, customer and consignee (name, phone), `cargo`, `pieces`, `weight_kg`, `vehicle`, `eta`, `planned_pickup`, `picked_up_at`, `delivered_at`, `instructions`, `recent_recipients`, `updated_at`, `json` | the server's copy, replaced whole when a sync brings the load. Columns for what screens filter and sort on; everything else is read from `json` (the server's whole object), so a new server field needs no migration |
+| `shipments` | `driver_id`, `id`, `tracking_number`, `ref`, `status`, `status_reason`, `priority`, `eta`, `delivered_at`, `updated_at`, `json` | the server's copy, replaced whole when a sync brings the load. Columns only for what the app filters, sorts or changes; everything else (the places, the people, the cargo) is read from `json`, the server's whole object, typed by `@kiflet/api`, so it is stored once and a new server field needs no migration. Keyed by driver and load: a load can pass between two drivers who share a phone |
 | `outbox` | `seq` (insertion order), `client_id` (UUID, unique), `driver_id`, `kind` (`status`, `pod`, `message`), `shipment_id`, `payload` (JSON), `recorded_at`, `send_after`, `attempts`, `last_error` | sent in `seq` order per load (section 5); a move waits until `send_after`, 5 s, for the driver's Undo (`docs/design.md`, section 5); deleted when the server has answered for good |
 | `positions` | `seq`, `client_id`, `driver_id`, `shipment_id`, `lat`, `lng`, `accuracy_m`, `speed_kph`, `heading`, `battery`, `mocked`, `recorded_at` | sent in batches; deleted when accepted; capped (below) |
 | `files` | `id`, `driver_id`, `owner` (a draft, or an outbox `client_id`), `kind` (`photo`, `signature`), `uri`, `bytes`, `md5`, `taken_at`, `lat`, `lng`, `storage_key`, `state` (`local`, `uploading`, `uploaded`) | a delivery in the outbox waits until its files are uploaded; a photo keeps when and where it was taken (AC-021.3, AC-021.4) |
 | `drafts` | `shipment_id`, `driver_id`, `form` (JSON), `updated_at` | a delivery being recorded (`docs/design.md`, section 6) |
-| `messages` | `id`, `shipment_id`, `kind`, `from`, `body`, `note`, `at`, `seen_at` | from the office, and the driver's own once confirmed |
+| `messages` | `driver_id`, `id`, `shipment_id`, `kind`, `from`, `body`, `note`, `at`, `seen_at` | from the office, and the driver's own once confirmed |
 | `notices` | `id` (the refused item's `client_id`), `driver_id`, `shipment_ref`, `code`, `message`, `at` | shown until dismissed, across restarts |
-| `settings` | `key`, `value`, `changed_at`, `confirmed` | language, battery saver, vibrate on messages, share location; a change waits for the next sync |
+| `settings` | `driver_id`, `key`, `value`, `changed_at`, `confirmed` | language, battery saver, vibrate on messages, share location; a change waits for the next sync |
 | `meta` | `key`, `value` | each driver's cursor and last sync, the server time offset, the driver's profile, the server's config and its ETag, device ID, the sync lease, the server-object schema version |
 | `diag_log` | `seq`, `at`, `kind`, `detail` | the last 1,000 events (syncs, errors, permission and service changes), with no customer data (section 13) |
 | `usage` | `day`, `bytes_up`, `bytes_down` | data used by the app, shown in the menu |
@@ -276,7 +279,12 @@ none can be missed (its audit of 2026-11-19, D1).
 5. The cursor is opaque: stored and sent back, never read.
 6. The engine keeps nothing in memory between runs; SQLite is its state.
 7. A status move is not sent before its `send_after` (5 s, the driver's
-   Undo); the same load's later items wait behind it, by rule 2.
+   Undo); the same load's later items wait behind it, by rule 2. One whose
+   `send_after` is further off than the Undo lasts goes too: the phone's
+   clock was set back since.
+8. An item's `recorded_at` is later than that of the load's items still
+   waiting, even when the clock was set back between them: the server
+   applies a request's moves by their times.
 
 ```mermaid
 stateDiagram-v2
@@ -773,9 +781,10 @@ app/                       expo-router screens
   (app)/messages.tsx  (app)/menu/…
   update.tsx               update required
 src/
-  actions/                 depart, arrive, deliver, report, message, settings
+  actions/                 move (every status, from the config) and its undo, deliver, message, settings
   domain/                  effective(), config helpers, geo, GPS rules (no I/O)
   data/                    schema.ts, migrations, queries
+  platform/                what the core takes from the phone: the database file, the clock, IDs
   sync/                    engine, request building, applying, backoff, lease
   location/                the task, start and stop, state changes
   media/                   camera, compression, drafts' files
@@ -791,6 +800,7 @@ app.config.ts              Expo config (package, permissions, plugins, updates)
 eas.json                   build profiles
 .maestro/                  end-to-end flows
 docs/                      this file, design.md, migration.md
+test/                      what the tests share: a phone in memory
 ```
 
 ---
@@ -835,3 +845,4 @@ burst of phones coming back into signal waits in a queue.
 | The device block stored from M4, not M6 | reading the field test from the server | the field test's figures are read on each phone |
 | The update screen's links in the config (`update_urls`: Play, and the website's APK) | changing them without a release | built into the app |
 | Pushes that carry no customer's name or phone | they show on a locked screen | |
+| A delivery kept when the receiver's phone number can't be read | today it is refused for good (`invalid`), and the signature and photos go with it, for a typo in an optional field | the delivery screen (M5) has to check the number before saving |
