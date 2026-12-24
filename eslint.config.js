@@ -7,8 +7,8 @@ module.exports = defineConfig([
   prettier,
   {
     // The core runs in Node, where it is tested without a phone: what it needs
-    // from the phone comes in through `Work` (docs/architecture.md, section 3).
-    files: ["src/{actions,data,domain,sync}/**/*.ts"],
+    // from the phone comes in through `Work` and `SyncWork` (docs/architecture.md, section 3).
+    files: ["src/{actions,api,data,domain,session,sync,uploads}/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",
