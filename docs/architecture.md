@@ -845,3 +845,4 @@ burst of phones coming back into signal waits in a queue.
 | The device block stored from M4, not M6 | reading the field test from the server | the field test's figures are read on each phone |
 | The update screen's links in the config (`update_urls`: Play, and the website's APK) | changing them without a release | built into the app |
 | Pushes that carry no customer's name or phone | they show on a locked screen | |
+| A delivery kept when the receiver's phone number can't be read | today it is refused for good (`invalid`), and the signature and photos go with it, for a typo in an optional field | the delivery screen (M5) has to check the number before saving |
