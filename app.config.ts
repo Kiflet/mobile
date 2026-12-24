@@ -1,0 +1,133 @@
+import type { ExpoConfig } from "expo/config";
+
+// Permanent once the app is on Google Play, and until then provisional: it is
+// this only if Kiflet holds kiflet.et (docs/migration.md, M0).
+const id = "et.kiflet.driver";
+
+const geist = "node_modules/@expo-google-fonts/geist";
+const geistMono = "node_modules/@expo-google-fonts/geist-mono";
+
+const config: ExpoConfig = {
+  name: "Kiflet Driver",
+  slug: "kiflet-driver",
+  scheme: "kiflet",
+  version: "0.1.0",
+  // An update reaches only the builds whose native side it fits.
+  runtimeVersion: { policy: "fingerprint" },
+  platforms: ["android", "ios"],
+  orientation: "portrait",
+  userInterfaceStyle: "automatic",
+  icon: "./assets/icon.png",
+  backgroundColor: "#f5f4f0",
+  android: {
+    package: id,
+    versionCode: 1,
+    // The database stays on the phone: not in Google Drive, nor copied to a
+    // new phone (docs/architecture.md, section 10).
+    allowBackup: false,
+    adaptiveIcon: {
+      foregroundImage: "./assets/icon-foreground.png",
+      monochromeImage: "./assets/icon-foreground.png",
+      backgroundColor: "#1c1b18",
+    },
+    // docs/architecture.md, section 12, says why the app has each. What
+    // libraries add beyond them is blocked; scripts/check-manifest.mjs checks.
+    permissions: [
+      "ACCESS_COARSE_LOCATION",
+      "ACCESS_FINE_LOCATION",
+      "FOREGROUND_SERVICE",
+      "FOREGROUND_SERVICE_LOCATION",
+      "POST_NOTIFICATIONS",
+      "CAMERA",
+      "RECEIVE_BOOT_COMPLETED",
+      "VIBRATE",
+    ],
+    blockedPermissions: [
+      "android.permission.ACCESS_BACKGROUND_LOCATION",
+      "android.permission.RECORD_AUDIO",
+      "android.permission.READ_EXTERNAL_STORAGE",
+      "android.permission.WRITE_EXTERNAL_STORAGE",
+      "android.permission.SYSTEM_ALERT_WINDOW",
+      // SecureStore's fingerprint lock and expo-application's install source,
+      // neither of which the app uses.
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.USE_FINGERPRINT",
+      "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
+    ],
+  },
+  ios: {
+    bundleIdentifier: id,
+    supportsTablet: false,
+  },
+  plugins: [
+    "expo-router",
+    "expo-localization",
+    "expo-sqlite",
+    ["expo-secure-store", { configureAndroidBackup: false }],
+    [
+      "expo-font",
+      {
+        android: {
+          fonts: [
+            {
+              fontFamily: "Geist",
+              fontDefinitions: [
+                { path: `${geist}/400Regular/Geist_400Regular.ttf`, weight: 400 },
+                { path: `${geist}/600SemiBold/Geist_600SemiBold.ttf`, weight: 600 },
+              ],
+            },
+            {
+              fontFamily: "Geist Mono",
+              fontDefinitions: [
+                { path: `${geistMono}/700Bold/GeistMono_700Bold.ttf`, weight: 700 },
+              ],
+            },
+          ],
+        },
+        ios: {
+          fonts: [
+            `${geist}/400Regular/Geist_400Regular.ttf`,
+            `${geist}/600SemiBold/Geist_600SemiBold.ttf`,
+            `${geistMono}/700Bold/GeistMono_700Bold.ttf`,
+          ],
+        },
+      },
+    ],
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/splash.png",
+        imageWidth: 96,
+        backgroundColor: "#f5f4f0",
+        dark: { image: "./assets/splash-dark.png", backgroundColor: "#131312" },
+      },
+    ],
+    [
+      "expo-location",
+      {
+        locationWhenInUsePermission:
+          "Kiflet records your trip while a load is assigned to you, so the office sees where the truck is.",
+        // GPS with the screen off is a foreground service, started while the
+        // app is open. "Allow all the time" is not asked for unless the field
+        // test (M4) shows it is needed.
+        isAndroidForegroundServiceEnabled: true,
+        isAndroidBackgroundLocationEnabled: false,
+      },
+    ],
+    [
+      "expo-camera",
+      {
+        cameraPermission: "Kiflet needs the camera to photograph the delivery.",
+        recordAudioAndroid: false,
+        // Google's scanner adds 6 MB to the APK, and Kiflet scans nothing.
+        // This works only because package.json has expo-camera built from
+        // source: Expo's prebuilt one always brings the scanner.
+        barcodeScannerEnabled: false,
+      },
+    ],
+    "expo-notifications",
+  ],
+  experiments: { typedRoutes: true },
+};
+
+export default config;

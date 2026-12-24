@@ -32,3 +32,8 @@ GoogleService-Info.plist
 # Editors and systems
 .DS_Store
 *.pem
+
+# What CI writes beside the APKs
+/screens
+/manifest.txt
+/emulator.log

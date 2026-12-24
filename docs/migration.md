@@ -162,6 +162,14 @@ Some of these can't change after the first store release.
 
 ## M1: the empty app
 
+Built on 2026-12-24, but for what waits for M0's accounts: EAS Update
+(`updates`, `expo-updates`, the update to `preview` and the build on a tag)
+needs the Expo project, and crash reports need the choice between Sentry
+and GlitchTip. Until then CI builds the APKs itself, with Gradle. The boot
+reminder's plugin comes with M4, which it belongs to. CI also opens the app
+on an emulator, with no network, in both languages and both themes. Still
+to do before M1 is done: the app opened on a pilot phone.
+
 1. `create-expo-app` with TypeScript and expo-router, `strict`, ESLint,
    Prettier.
 2. `app.config.ts`: name, package, version; permissions (location,
