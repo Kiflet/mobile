@@ -1,0 +1,945 @@
+# Kiflet mobile: design
+
+What a driver sees and does in the app, screen by screen, and the rules
+behind it. `docs/architecture.md` is how it is built; `docs/migration.md`
+is how it replaces the driver PWA.
+
+The PWA in Kiflet/backend (`internal/web/static/driver`) is the reference
+for behaviour. This design keeps what the PWA does, and changes it only
+where this document says so and why: mostly where a web app couldn't do
+better (recording with the screen off, the camera, storage that Android
+won't clear). Requirement numbers (FR-…, AC-…) are those of the backend's
+`docs/functional_requirements.md`; audit findings (M1, R2, …) are those of
+its `docs/audit-2026-11.md`.
+
+Contents:
+
+1. [Who uses it, and where](#1-who-uses-it-and-where)
+2. [Principles](#2-principles)
+3. [The screens](#3-the-screens)
+4. [Home](#4-home)
+5. [A load](#5-a-load)
+6. [Recording a delivery](#6-recording-a-delivery)
+7. [Delays, problems and messages](#7-delays-problems-and-messages)
+8. [Signal, sending and GPS](#8-signal-sending-and-gps)
+9. [When something goes wrong](#9-when-something-goes-wrong)
+10. [Signing in and the ready check](#10-signing-in-and-the-ready-check)
+11. [Menu and settings](#11-menu-and-settings)
+12. [Notifications](#12-notifications)
+13. [Words, numbers, dates and times](#13-words-numbers-dates-and-times)
+14. [The look](#14-the-look)
+15. [Accessibility](#15-accessibility)
+16. [A day with the app](#16-a-day-with-the-app)
+17. [Where this differs from the requirements](#17-where-this-differs-from-the-requirements)
+18. [Open questions](#18-open-questions)
+
+---
+
+## 1. Who uses it, and where
+
+**Drivers** of trucks between Addis Ababa, Djibouti and the regional
+towns. A trip can last days. Data signal is good in the cities and comes
+and goes on the corridors, with long stretches of none; voice and SMS
+reach further than data. Trucks wait at checkpoints and stop for long
+hours outside towns.
+
+**Their phones** are cheap Android phones (Tecno, Itel, Infinix, Samsung's
+A series), often with 2 GB of memory, storage nearly full, a cracked
+screen, and an older Android. They are read in bright sun, in a cab that
+shakes, by someone who has just been driving for hours. Batteries are
+charged from the truck or a power bank. The driver may pay for the data,
+and the company may not pay them back.
+
+**Their language** is Amharic or English. The documents say nothing about
+literacy, so the app does not rely on reading: one obvious button per
+step, icons with words, reasons chosen from lists, numbers large.
+
+**The phone may be shared** or change hands: it may belong to the company
+or to the driver (an open question, section 18), and two drivers may use
+one phone on different days.
+
+**Drivers without a smartphone** report by SMS (FR-024). The app keeps SMS
+as its own fallback when there is voice signal but no data (section 5).
+
+**The office** (dispatchers) watches the dashboard and calls drivers when
+it can't see what is happening. The product's goal is to halve those
+calls, so the app's job is to tell the office, without the driver
+thinking about it, where the truck is and what happened.
+
+---
+
+## 2. Principles
+
+1. **Nothing waits on the network.** Every tap is saved on the phone at
+   once and says so. Sending happens afterwards, by itself.
+2. **One obvious next step.** Each load shows one main button, the next
+   move, at the bottom of the screen where a thumb reaches.
+3. **Say what happened and what to do,** in the driver's language, in
+   plain words. Never a code, never "Error".
+4. **Never lose a driver's work.** Drafts, the outbox and photos stay until
+   the server has them or the driver deletes them on purpose, after being
+   told exactly what will be lost.
+5. **Big and high-contrast** for sun and a moving cab: 64 dp main buttons,
+   48 dp minimum, 18 sp text (section 14).
+6. **Spend the driver's data and battery with care,** and show what was
+   spent.
+7. **The server decides** statuses, moves, reasons, their words and the
+   limits (`/api/v1/driver/config`). The app never works out a rule.
+8. **Same as the PWA** unless this document says otherwise, so drivers who
+   switch find what they know.
+
+---
+
+## 3. The screens
+
+```mermaid
+flowchart TB
+  LANG["Choose language<br/>(first start)"] --> SIGNIN["Sign in"]
+  SIGNIN --> PIN["Choose your PIN<br/>(first sign-in, after a reset)"]
+  SIGNIN --> FORGOT["Forgot PIN<br/>(SMS code)"]
+  PIN --> READY
+  SIGNIN --> READY["Ready check"]
+  READY --> HOME["Home"]
+  HOME --> LOAD["A load"]
+  LOAD --> DELIVER["Record delivery"]
+  DELIVER --> CAMERA["Camera"]
+  DELIVER --> SIGN["Signature<br/>(full screen)"]
+  LOAD --> REPORT["Report a delay<br/>or a problem"]
+  LOAD --> MSG["Message the office"]
+  HOME --> MESSAGES["Messages"]
+  HOME --> MENU["Menu"]
+  MENU --> SETTINGS["Settings, storage,<br/>help, sign out"]
+  HOME -. "tap the pill" .-> SHEET["Sending sheet"]
+  UPDATE["Update required<br/>(full screen)"]
+```
+
+- **One stack, no tabs.** A driver has one job; tabs add choices. Home is
+  the root, and Android's back button goes back from every screen.
+- **A notification opens** the load or the messages it is about, with Home
+  underneath, so back still lands somewhere sensible.
+- **A form is never lost to navigation:** leaving the delivery screen by
+  back keeps its draft; only **Cancel** throws it away, after asking.
+
+| Screen | Replaces in the PWA | Section |
+|---|---|---|
+| Sign in, Choose your PIN, Forgot PIN | `screens/login.js`, `screens/pin.js` | 10 |
+| Ready check | (new) | 10 |
+| Home | `screens/list.js` | 4 |
+| A load | `screens/detail.js` | 5 |
+| Record delivery, Camera, Signature | `screens/deliver.js`, `signature.js` | 6 |
+| Report a delay or a problem | `screens/report.js` | 7 |
+| Message the office, Messages | `screens/message.js` | 7 |
+| Sending sheet | the PWA's status line | 8 |
+| Menu and settings | `screens/menu.js`, `settings.js` | 11 |
+| Update required | (new; the PWA updates itself) | 9 |
+
+---
+
+## 4. Home
+
+```
+┌──────────────────────────────────────┐
+│ Kiflet      [◷ 2 waiting]  [◉]  [☰]  │  sending pill, GPS, menu
+│ <driver> · <plate>                   │
+├──────────────────────────────────────┤
+│ ⚠ Location is off.        [Turn on]  │  one banner at most
+├──────────────────────────────────────┤
+│ ✕ Not applied: the office cancelled  │  notices, kept until
+│   7K3M before your update arrived.   │  dismissed (audit M4)
+│                           [Dismiss]  │
+├──────────────────────────────────────┤
+│ ✉ From the office: "Unload at…"   ›  │  newest unseen message
+├──────────────────────────────────────┤
+│ ON THE ROAD                          │
+│ 7K3M · In transit                    │
+│ To Adama · 42 km north-east          │
+│ Due today 16:00                      │
+│ ┌──────────────────────────────────┐ │
+│ │           I've arrived           │ │  the main move
+│ └──────────────────────────────────┘ │
+├──────────────────────────────────────┤
+│ NEXT                                 │
+│ ▲ 9QX2 · Assigned     To Dire Dawa   │
+│   <receiver> · due Thu 10:00     ◷   │  ◷ waiting to send
+│   4FJ8 · Assigned     To Mojo        │
+│   <receiver> · due Fri               │
+├──────────────────────────────────────┤
+│ DONE THIS WEEK (5)                ›  │
+└──────────────────────────────────────┘
+```
+
+- **The header** shows the sending pill and the GPS indicator (section 8),
+  and the signed-in driver's name and vehicle plate, so a shared phone
+  shows at a glance whose app it is.
+- **Banners,** at most one, the most urgent first: company paused, signed
+  out with updates waiting, location off or not allowed, storage low,
+  battery saver on, a newer version recommended. Each has the one button
+  that fixes it.
+- **Notices** stay until dismissed, across restarts (audit M4): an update
+  the server refused, or a delivery held for review (section 9).
+- **The newest unseen message** from the office, if any.
+- **On the road:** a card for each load on the road (in transit, delayed,
+  arrived, problem), with the destination, the distance and direction from
+  the last fix, the due time, and the main move. Usually one, sometimes
+  two when a truck carries more than one load.
+- **Next:** assigned loads, by priority and then due time (AC-016.2). Each
+  row has the reference, the status in words, the destination, the
+  receiver (or the customer when no receiver is named), the due time, a
+  priority mark, and a "waiting to send" mark when it has changes not yet
+  sent (AC-016.4).
+- **Done this week:** delivered and cancelled loads, folded.
+- **Pull down** sends and fetches at once (AC-016.7). The list changes by
+  itself when a sync brings news (AC-016.6).
+- **Empty:** "No loads yet. When the office gives you one, it appears here."
+  and a **Call the office** button.
+
+AC-016.3 asks for filters (all, waiting for pickup, in transit, completed).
+A driver has a handful of loads at a time, so the three sections are those
+filters, already applied.
+
+---
+
+## 5. A load
+
+```
+┌──────────────────────────────────────┐
+│ ‹                                ⋮   │
+│ 7K3M                     ▲ Urgent    │  the SMS reference, large
+│ ET-20261119-7K3M                     │
+│ ● In transit                         │  status in words and colour
+├──────────────────────────────────────┤
+│ TO   Adama                           │
+│      <address>                       │
+│      42 km · north-east              │
+│      [ Directions ]                  │
+│      [ map, when there is signal ]   │
+├──────────────────────────────────────┤
+│ RECEIVER   <name>                    │
+│ ┌──────────────────────────────────┐ │
+│ │        Call the receiver         │ │
+│ └──────────────────────────────────┘ │
+│ CUSTOMER   <name>          [ Call ]  │
+├──────────────────────────────────────┤
+│ Cargo   <cargo> · 152 bales · 9 t    │
+│ ! Instructions from the office       │
+│ Pickup  Tue 08:00   Due  Thu 16:00   │
+├──────────────────────────────────────┤
+│ From the office (2)               ›  │
+├──────────────────────────────────────┤
+│ [ Report a delay ] [Report a problem]│
+│ [ Message the office ]               │
+│ ┌──────────────────────────────────┐ │
+│ │           I've arrived           │ │  pinned to the bottom
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+```
+
+**The heading** is the reference in large type: the last four characters
+of the tracking number, which is also what the driver texts by SMS
+(`ET 7K3M 3`). The full tracking number is below, smaller. Then the
+status, in words with its colour and icon, the priority, and a "waiting
+to send" line while changes are on the phone only.
+
+**Where to:**
+
+- The destination town and address, and the distance and compass direction
+  from the last fix ("42 km, north-east"), as the PWA shows (AC-017.2, as
+  changed by Appendix D, D4).
+- **Directions** hands the destination to the phone's map app (a `geo:`
+  link: Google Maps or another; the browser if none) (AC-017.3).
+- The map, when there is signal or the area's map is still cached; without
+  either, the distance and direction stand alone.
+- A destination changed by the office is marked "Changed by the office"
+  with the time (AC-017.7).
+
+**People** (AC-017.1, AC-017.6, D5): the receiver first, with the large
+**Call the receiver** button, then the customer with a smaller **Call**.
+Without a named receiver, the customer gets the large button. Numbers are
+shown in full: the driver needs them to call, as the product does today.
+
+**The load:** cargo, pieces, weight, vehicle, instructions (highlighted
+when present), planned pickup, due time, and when it was picked up.
+
+**From the office:** the messages about this load (section 7).
+
+### The moves
+
+The buttons come from the config: `transitions` for the load's status as
+the driver sees it (its effective status, section 3 of the architecture),
+with `pod_from` deciding when **Record delivery** appears. The first move
+listed is the main button, pinned to the bottom; the others are smaller
+buttons above it.
+
+| Status | Main button | Others (today's rules) |
+|---|---|---|
+| Assigned | Start trip | Report a problem |
+| In transit | I've arrived | Report a delay, Report a problem |
+| Delayed | Back on the road | I've arrived, Report a problem |
+| Problem | Back on the road | Report a delay, I've arrived |
+| Arrived | Record delivery | Report a problem |
+| Delivered, Cancelled | none | Message the office |
+
+The table only illustrates; the server's `transitions` decide, and a
+status or move the app doesn't know is shown with the server's words
+(section 13).
+
+**One tap, saved at once** (AC-018.1, AC-018.5). Start trip, I've arrived
+and Back on the road record the move with the phone's last fix (AC-018.2),
+change the screen, vibrate once, and show "Trip started · **Undo**" for
+5 seconds (AC-018.6). The move is sent once the 5 seconds are over, so an
+accidental tap in a moving cab costs nothing, and an "arrived" text
+doesn't reach the receiver by mistake. Undo is only offered until the
+move is sent.
+
+**Report a delay** and **Report a problem** open their screen (section 7).
+**Record delivery** opens section 6.
+
+### No data? Send it by SMS
+
+When a move is saved but the phone has had no data for 15 minutes (the
+server's `sms_fallback_after`), the load shows:
+
+```
+┌──────────────────────────────────────┐
+│ No data since 10:40. The office has  │
+│ not seen "I've arrived" yet.         │
+│ [ Send it by SMS ]       [ Not now ] │
+└──────────────────────────────────────┘
+```
+
+- **Send it by SMS** opens the phone's messaging app with the company's
+  number and the text filled in from the config's `sms_commands` (here
+  `ET 7K3M 3`); the driver presses Send. The app asks for no SMS
+  permission and sends nothing itself.
+- The move stays in the outbox and is sent with the next sync; the server
+  takes the second copy of the same status as already done.
+- The server texts back to confirm (AC-024.4), so the driver knows it
+  arrived.
+- The same button is in the sending sheet (section 8). The menu's help has
+  the SMS codes for when the app itself can't be used (FR-024).
+
+### The menu (⋮)
+
+Copy the tracking number; call the office; the SMS codes for this load;
+**Record delivery** when allowed but not the main move.
+
+---
+
+## 6. Recording a delivery
+
+One screen, four parts in the order they happen, and a **Save delivery**
+button pinned to the bottom. The form is saved as a draft as it changes
+(audit M3), so a phone that kills the app while the camera is open loses
+nothing.
+
+```
+┌──────────────────────────────────────┐
+│ ‹  Record delivery          Cancel   │
+│ 7K3M to Adama                        │
+├──────────────────────────────────────┤
+│ ✓ You are at the drop-off (120 m)    │  or the warning below
+├──────────────────────────────────────┤
+│ 1  Who received it?                  │
+│ [ Name                             ] │
+│ ( <receiver> ) ( <recent> ) ( … )    │  suggestions
+│ [ Phone (optional)                 ] │
+├──────────────────────────────────────┤
+│ 2  Photos              0 of 3        │
+│ [ + Take a photo ]                   │
+│ The goods, and the signed or stamped │
+│ delivery paper.                      │
+├──────────────────────────────────────┤
+│ 3  Signature                         │
+│ [ Hand the phone over to sign ]      │
+├──────────────────────────────────────┤
+│ 4  Notes (optional)                  │
+│ (Left with security) (At reception)  │
+│ (Part delivered) (Damaged)           │
+│ [                                  ] │
+├──────────────────────────────────────┤
+│ ┌──────────────────────────────────┐ │
+│ │          Save delivery           │ │
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+```
+
+**1. Who received it** (AC-020.4, AC-020.5). The name is required. Under it,
+one-tap suggestions: the receiver named on the load, the customer, and
+people who signed for this receiver before (`recent_recipients`), as the
+PWA offers. The phone number is optional, with the number keypad. Name
+limits count characters, not bytes, so Amharic names get their full
+length (audit W9).
+
+**2. Photos** (FR-021). Up to `max_photos` (3 today), optional.
+
+- The camera opens inside the app (AC-021.2), full screen, with a large
+  shutter button, the flash (auto, on, off), and the hint "The goods, and
+  the signed or stamped delivery paper".
+- After each shot: the photo large, with **Retake** and **Use photo**
+  (AC-021.7).
+- Each photo records the time and the phone's position when taken
+  (AC-021.3, AC-021.4), is made smaller on the phone (section 7 of the
+  architecture), and shows as a thumbnail with a remove button.
+- Camera not allowed: "Kiflet needs the camera to photograph the
+  delivery" and a button to Android's settings. The delivery can still be
+  saved without photos.
+
+**3. Signature** (FR-020). A button opens the pad full screen, sideways if
+the phone is turned, with the receiver's name above a line, **Clear**
+(AC-020.3) and **Done**. The drawing survives turning the phone (audit
+M7). **Done** needs more than a dot. The signature then shows as a
+picture on the form, with **Sign again**. Required, as in the PWA.
+
+**4. Notes** (FR-023). Ready-made notes as chips that add their words
+(AC-023.3), and free text up to 500 characters with a counter (AC-023.2).
+
+### The place check
+
+On opening, the app asks for a fresh fix (15 s at most) and compares it
+with the drop-off (FR-022). `tolerance_m` comes with each load: 500 m for
+a pinned drop-off, 15 km for a town.
+
+- **Close enough:** "You are at the drop-off (120 m)" in green.
+- **Too far:** a warning instead, with the distance and the two choices of
+  AC-022.2:
+
+  ```
+  ┌──────────────────────────────────────┐
+  │ ⚠ You are 2.4 km from the drop-off.  │
+  │ [ I'll go to the drop-off ]          │
+  │ Delivering here? Choose why:         │
+  │ ( Met the receiver elsewhere )       │
+  │ ( The address on the load is wrong ) │
+  │ ( The phone's location is wrong )    │
+  │ ( Other: write why )                 │
+  └──────────────────────────────────────┘
+  ```
+
+  The reasons are the config's `location_reasons`; "Other" needs a note.
+- **No fix:** "Can't find your location. You can still save; the office
+  will see it was saved without one." The PWA does the same.
+
+**Save** checks again with a fix up to 10 s old (or one up to 10 minutes
+old if no fresh one comes), then saves. A missing name, a missing
+signature or a missing reason scrolls to that part and says what is
+needed, in one line, next to it.
+
+### Saving
+
+Saving is one step on the phone: the load becomes delivered, the delivery
+goes into the outbox with its photos and signature, and the draft is
+deleted. A full-screen check mark, a double vibration, and "Delivery
+saved. It will be sent when there is signal." (or "Delivery sent." when it
+went at once), then back to the load.
+
+### The draft
+
+- Kept as the form changes, 400 ms after the last change, with the photos
+  and the signature's strokes.
+- Survives the app being killed, the phone restarting, and the load being
+  taken away by the office (section 9).
+- Reopening the screen restores it, with "Your unfinished delivery is
+  back".
+- **Back** keeps it. **Cancel** asks first: "Delete this delivery? The
+  name, photos and signature will be deleted." **Delete** and **Keep**.
+- Home marks a load with a draft: "Delivery started".
+
+---
+
+## 7. Delays, problems and messages
+
+### Report a delay, report a problem
+
+```
+┌──────────────────────────────────────┐
+│ ‹  Report a delay                    │
+│ 7K3M to Adama                        │
+├──────────────────────────────────────┤
+│ Why?                                 │
+│ ( Road conditions                  ) │
+│ ( Weather                          ) │
+│ ( Security checkpoint              ) │
+│ ( Mechanical problem               ) │
+│ ( Traffic                          ) │
+│ ( Other                            ) │
+│ Note (optional; needed for Other)    │
+│ [                                  ] │
+├──────────────────────────────────────┤
+│ ┌──────────────────────────────────┐ │
+│ │            Send report           │ │
+│ └──────────────────────────────────┘ │
+└──────────────────────────────────────┘
+```
+
+- The reasons are the config's `delay_reasons` or `issue_reasons`, in the
+  driver's language from the config's `labels` (AC-018.3). One tap
+  chooses; each row is a full-width 56 dp target.
+- "Other" needs a note; otherwise the note is optional (AC-018.4).
+- **Send report** saves at once, as any move does, and returns to the load
+  with "Delay reported".
+- **Report a problem** has **Call the office** at the top: a problem often
+  needs a call more than a form.
+- A new report with a different reason replaces the open alert in the
+  office (Appendix D, D12); the driver need not undo anything.
+
+### Messages
+
+- **From the office:** each message with who sent it and when. When the
+  office cancelled or reopened the load, the app says so in the driver's
+  language (the message's `kind`) with the office's note under it.
+- **To the office** (AC-035.3): from a load, **Message the office** opens
+  a text box with quick messages as chips: "On my way", "Waiting to
+  unload", "Please call me", "The road ahead is closed". A chip fills the
+  box; the driver can add to it and sends.
+- A sent message shows at once with "waiting to send" until the server has
+  it.
+- **Messages** (from Home's menu and the message card) lists them all,
+  newest first, by load.
+- A new message vibrates (if the driver chose it), shows a notification,
+  and stays marked as new until opened. The office's messages also go by
+  SMS when the app hasn't synced for 15 minutes, so a driver may get one
+  twice.
+
+---
+
+## 8. Signal, sending and GPS
+
+The driver should never wonder whether the office has seen what they did.
+Two indicators in Home's header answer that: the sending pill and the GPS
+indicator. Both are icon plus words, never colour alone (AC-015.2).
+
+### The sending pill
+
+| State | Pill | When |
+|---|---|---|
+| All sent | ✓ All sent | nothing waiting |
+| Sending | ⟳ Sending… | a sync is running |
+| Waiting, no signal | ◷ 3 waiting · No signal | no connection |
+| Waiting, weak signal | ◷ 3 waiting · Weak signal | slow round trips (section 5 of the architecture) |
+| Waiting, server | ◷ 3 waiting · Can't reach Kiflet | connected, but the server doesn't answer |
+| Paused | ⏸ Paused · Call the office | the company's account is paused (403) |
+| Signed out | ⚠ Sign in to send 3 | the session ended (401) |
+
+The number counts what the driver did (moves, deliveries, messages), not
+GPS positions.
+
+### The sending sheet
+
+Tapping the pill opens it:
+
+```
+┌──────────────────────────────────────┐
+│ Waiting to send                      │
+│ No signal since 10:40 (1 h 20 min)   │
+│                                      │
+│ 7K3M  I've arrived           10:52   │
+│ 7K3M  Delivery, 3 photos     11:30   │
+│       340 KB · sending 2 of 4        │  progress (AC-039.6)
+│ Trip: 84 positions                   │
+│                                      │
+│ [ Send now ]                         │  AC-015.4
+│ [ Send "I've arrived" by SMS ]       │
+│                                      │
+│ Last sent: today 10:38               │
+│ Data used today: 1.2 MB              │
+└──────────────────────────────────────┘
+```
+
+### The GPS indicator
+
+| State | Indicator | Tap explains |
+|---|---|---|
+| Recording | ◉ Recording | "Kiflet is recording your trip for <load>." |
+| Parked | P Parked | "Stopped for 10 minutes or more. Recording starts again when you move." |
+| Saving battery | ◐ Saving battery | "Battery below 20%, or battery saver is on: a position every 15 minutes." |
+| Paused by the driver | ⏸ Location paused | "The office sees 'location paused'." with **Share again** |
+| Off or not allowed | ⚠ Location off | why, and the button that fixes it |
+| Not needed | (hidden) | no load assigned or on the road |
+
+### How the app tells the driver things
+
+| Kind | Looks like | Stays | Used for |
+|---|---|---|---|
+| Toast | a line at the bottom | 4 s (5 s with Undo) | "Trip started", "Message saved" |
+| Notice | a card on Home with **Dismiss** | until dismissed | refused updates, deliveries held for review |
+| Banner | a strip under the header, one at a time | while the cause lasts | location off, storage low, paused, signed out |
+| Full screen | replaces the app | until resolved | update required, sign in |
+
+Each change is also announced to TalkBack (section 15). A save vibrates
+once, a delivery twice, a refusal three short times, when the driver has
+vibration on.
+
+---
+
+## 9. When something goes wrong
+
+What the driver sees in each case. The rule: say what happened, that
+their work is safe if it is, and the one thing to do. The backend's
+`docs/E2E_TEST_GUIDE.md`, section 5, walks through these.
+
+| Situation | What the driver sees | What they can do |
+|---|---|---|
+| A move refused because the office changed the load first (cancelled, reassigned) | a notice: "Not applied: the office cancelled 7K3M before your update arrived." The load shows the office's version | Dismiss; call the office |
+| A move refused as out of date | "Not applied: 7K3M had already changed. The latest is shown." | Dismiss |
+| A load taken off the driver: given to another driver, or unassigned | the load leaves Home, and a notice says why, in the words for the removal's reason: "The office gave 4FJ8 to another driver." A cancellation is told by the office's message, so it adds no notice. A load with a delivery draft stays, as in the next rows | Dismiss; call the office |
+| A delivery recorded on a load cancelled or given to someone else meanwhile | "Your delivery for 7K3M is with the office to check. You don't need to do anything." The server never throws a delivery away (it holds it for review) | Dismiss |
+| The office took a load away while a delivery was being recorded | the load stays under "Unfinished deliveries" with its draft, marked "Taken off you by the office". Saving still sends it, and the office reviews it | Save, or Delete the draft |
+| A message to the office refused | a notice with the server's reason | Dismiss |
+| Signed out: elsewhere, PIN reset, deactivated | the sign-in screen: "You were signed out. 3 updates are saved on this phone and will be sent after you sign in." Customers' names and numbers are hidden | Sign in |
+| Another driver signs in on this phone | they see none of the first driver's loads, messages or customers; the first driver's unsent work is kept for 30 days, for when they sign in again | |
+| The company's account is paused (403) | banner: "Your company's Kiflet account is paused. Call the office." Everything still saves on the phone; the app tries again every 10 minutes (audit M5) | Call the office |
+| This version is too old (426) | full screen: "Update Kiflet to keep sending. Your 3 updates are safe and will be sent after updating." | Update |
+| A newer version recommended | banner: "A newer Kiflet is ready." | Update; Not now |
+| Location not allowed, or turned off | banner, and the GPS indicator says so | Turn on |
+| Recording stopped by the phone (battery manager) | on the next start: "Your phone stopped Kiflet from recording at 11:20." and the steps for this phone's maker | Fix it; Not now |
+| The phone restarted during a trip | a notification: "Open Kiflet to keep recording your trip." | Open the app |
+| Storage low: under 50 MB free on the phone | banner: "Your phone is almost full. Kiflet may stop recording your trip." with what Kiflet uses | Free space (Android's storage settings) |
+| The phone's clock is wrong | nothing: the server corrects times it receives (audit R2), and the app shows due times and "ago" by the server's clock | |
+| No fix when recording a delivery | "Can't find your location. You can still save." | Save |
+| Camera not allowed | "Kiflet needs the camera to photograph the delivery." | Open settings; save without photos |
+| Wrong PIN | "The phone number or the PIN is wrong." (the same for both, audit S5) | Try again; Forgot PIN |
+| Five wrong PINs | "Too many tries. Try again after 10:45, or ask the office to reset your PIN." (audit R1) | Wait; call the office |
+
+Refusals are worded by their `code`, one of the backend's stable codes
+(`cancelled`, `reassigned`, `stale`, `held_for_review`, `not_found`,
+`invalid`; `server_error` is sent again, unseen); a code the app doesn't
+know shows the words that came with it. The codes and their meanings are
+in section 5 of the architecture.
+
+---
+
+## 10. Signing in and the ready check
+
+### Signing in
+
+1. **Language** (first start only): two large buttons, **አማርኛ** and
+   **English**, with the phone's language chosen. It can be changed on
+   every later screen from the menu.
+2. **Sign in:** phone number (the number keypad; `09…`, `07…` and `+251…`
+   are all accepted) and PIN (4 to 6 digits, the number keypad, a
+   show/hide button). **Forgot PIN?** under them.
+3. **Forgot PIN:** the phone number, then a 6-digit code sent by SMS, then
+   a new PIN twice. Same answer whether or not the number has an account
+   (audit S5).
+4. **Choose your PIN:** after the first sign-in with the PIN the office
+   gave, or after a reset (`must_change_pin`): a new PIN, twice.
+5. **Switching phones or from the PWA** (the backend's two-step sign-in,
+   by M7): when the server says the driver's other device last reported
+   updates waiting, sign-in warns: "Your other phone still has 2 updates
+   that haven't been sent. Open Kiflet on it with signal and wait for 'All
+   sent', or they will reach the office late." **Continue** goes on, and
+   only then is the other phone signed out.
+
+Signing in on this phone signs the driver out on any other phone, as
+today (AC-003.4). The session lasts as long as the server says
+(`expires_at`); when it ends, the PIN is asked again and nothing waiting
+is lost.
+
+### The ready check
+
+Shown after the first sign-in, and again when something it checks is
+lost. It is what makes recording with the screen off work on cheap
+phones, so it is a screen of its own rather than a string of system
+prompts.
+
+```
+┌──────────────────────────────────────┐
+│ Ready for the road                   │
+│ Kiflet records your trip while a     │
+│ load is assigned to you, even with   │
+│ the screen off.                      │
+│                                      │
+│ ✓ Location: allowed, precise         │
+│ ✕ Notifications        [ Allow ]     │
+│ ✕ Battery: Kiflet may be stopped     │
+│   by your phone        [ Fix this ]  │
+│ ✓ Location is on                     │
+│                                      │
+│ [ Done ]           [ Not now ]       │
+└──────────────────────────────────────┘
+```
+
+| Check | Why it matters (as the driver reads it) | The button |
+|---|---|---|
+| Location, precise, while using the app | "So the office sees where the truck is without calling you." | Android's prompt, after this explanation; settings if it was refused for good |
+| Location services on | "Your phone's location is off." | Android's location switch |
+| Notifications (Android 13+) | "To show that your trip is recording, and messages from the office." | Android's prompt |
+| Battery | "Some phones stop apps to save battery. This keeps Kiflet recording." | Android's "ignore battery optimisation" request; then the maker's steps (section 12 of the architecture) |
+| Background location (only if the pilot shows it's needed) | "So recording continues after your phone restarts the app." | Android's settings ("Allow all the time") |
+
+- **Not now** is allowed for every check: the app never blocks the
+  driver's work. What is missing shows as a banner on Home.
+- The check opens again when a permission is withdrawn, or when recording
+  was stopped twice in a week.
+- The steps for each phone maker have a picture of the setting, in both
+  languages.
+
+---
+
+## 11. Menu and settings
+
+| Item | What it does |
+|---|---|
+| The driver | name, phone, company, vehicle |
+| Language | አማርኛ or English. Follows the driver to a new phone (AC-026.6) |
+| Battery saver | Off, or On. It also turns on by itself below 20% when not charging, as today |
+| Vibrate for messages | On or Off |
+| Share my location | On, or Paused: "The office will see 'location paused'." (AC-019.6). Paused lasts until turned on again; starting a trip asks "Share your location again?" |
+| Look | Phone's setting, Light (Desk), Dark (Night) |
+| Send now | a sync, and when the last one was (AC-015.4) |
+| Storage and data | space used by Kiflet; updates waiting; data used today and this month (AC-026.3, AC-014.6) |
+| Delete everything on this phone | a second confirmation that names what would be lost: "2 deliveries have not been sent and will be lost." (AC-026.4) |
+| Change PIN | old PIN, new PIN twice |
+| Call the office | the company's number from the profile |
+| No data? Use SMS | the SMS codes, with this driver's loads' references (FR-024) |
+| Help | short pages with pictures: your day with Kiflet; no signal; recording a delivery; keep Kiflet recording (this phone's maker); **Send a report to Kiflet** (diagnostics, no customer data) |
+| About | version, build and update; what the app records and why |
+| Sign out | "3 updates have not been sent. They stay on this phone and are sent when you sign in again." **Sign out** and **Stay** |
+
+The language, battery saver, vibration and sharing settings are saved on
+the server and follow the driver (AC-026.6), as they do today.
+
+---
+
+## 12. Notifications
+
+No customer names or phone numbers in any notification, since they show
+on the lock screen.
+
+| Notification | Channel | Text (English) | Tap opens |
+|---|---|---|---|
+| Trip recording (ongoing, while recording) | Trip recording | "Kiflet is recording your trip · 7K3M to Adama" / "· Parked" / "· Location is off" | the load |
+| New load | New work | "New load 9QX2 to Dire Dawa, due Thu 10:00" | the load |
+| Load changed | New work | "7K3M: destination changed by the office" | the load |
+| Load cancelled | New work | "7K3M was cancelled by the office" | the load |
+| Message | Messages | "Message from the office about 7K3M" on the lock screen; the text when unlocked | the messages |
+| Restart reminder | App | "Open Kiflet to keep recording your trip" | Home |
+| Signed out | App | "Sign in to send your 3 updates" | sign in |
+
+The channels and their importance are in section 8 of the architecture.
+A driver can turn a channel down in Android's settings; the ready check
+warns if **Trip recording** or **Messages** is turned off.
+
+---
+
+## 13. Words, numbers, dates and times
+
+### Languages
+
+- Every word a driver reads is in Amharic and English, with the same keys
+  (a test checks). Amharic is not a translation done last: a screen is
+  designed with both, since Amharic text is often longer and its script
+  needs more line height.
+- The Amharic was written without a native speaker (audit W1). A review
+  by one, with drivers, comes before the pilot (`docs/migration.md`, M6):
+  the backend's catalogue and the app's own words, with the glossary below
+  beside them, as the backend's ROADMAP plans.
+- **Words for the server's codes** (statuses, reasons, moves, refusals,
+  removals) come from the config's `labels` in both languages, so a reason
+  added on the server reads right on phones that haven't updated. They are
+  the driver's words in the backend's one catalogue
+  (`internal/platform/text`), which also holds the office's and the
+  customers' (its phase 1). The app's own words are the fallback for codes
+  it knows; a code it doesn't know shows the label that comes with it,
+  since every code in the API comes as `{ code, label }`.
+- The app's words are for drivers. The same status can read differently
+  to a customer (the tracking page says "Preparing" for assigned) and to
+  the office: each audience has its own words for a code.
+
+### Glossary
+
+The terms to settle in the review. The current Amharic comes from the
+PWA's `text.js`.
+
+| English in the app | Meaning | Amharic today | For the review |
+|---|---|---|---|
+| Load | one shipment the driver carries | ጭነት (ጭነቶቼ, "my loads") | The PWA says "shipment" in English; drivers say "load". ጭነት is also used for "cargo" |
+| Cargo | what the load is | ጭነት | Clashes with "load" |
+| Receiver | who takes delivery | ተቀባይ | |
+| Customer | who booked | ደንበኛ | |
+| Record delivery | the proof of delivery | ርክክብ መዝግብ | |
+| Signature | | ፊርማ | |
+| Start trip | assigned → in transit | ጉዞ ጀምር | |
+| Back on the road | delayed or problem → in transit | ጉዞ ቀጥል | |
+| I've arrived | → arrived | ደርሻለሁ | |
+| Report a delay | → delayed | መዘግየት አሳውቅ | |
+| Report a problem | → problem | ችግር አሳውቅ | |
+| Message the office | | ለቢሮ መልዕክት | |
+| No signal | | ኔትወርክ የለም | |
+| All sent | | ሁሉም ተልኳል | |
+| Battery saver | | ባትሪ ቆጣቢ | |
+| Vehicle | | ተሽከርካሪ | |
+| Due | when it should arrive | የሚደርስበት | |
+| Pickup | when it is loaded | የሚጫንበት | |
+| Assigned / In transit / Delayed / Problem / Arrived / Delivered / Cancelled | statuses, as drivers read them | ተመድቧል / በጉዞ ላይ / ዘግይቷል / ችግር አለ / መድረሻ ደርሷል / ተረክቧል / ተሰርዟል | The PWA's English says "Issue" (the office's word); "Problem" matches "Report a problem" and ችግር አለ. Customers read different words for some (`internal/platform/text`) |
+
+The reasons' Amharic is in `REASON_AM` in the PWA's `text.js`. The
+backend's phase 1 moves it, with `STATUS_AM`, into its catalogue, and the
+config's `labels` bring it to the app.
+
+### Numbers, money, distance
+
+- Western digits, as on Ethiopian phones and documents.
+- Distances in km with one decimal under 10 km ("2.4 km", "42 km");
+  metres under 1 km ("120 m").
+- Weight in kg, or tonnes from 1,000 kg ("9 t").
+- Thousands with a comma.
+
+### Dates and times
+
+- **Relative first:** "in 2 hours", "40 minutes ago", "today", "tomorrow",
+  computed with the server's clock (the phone's may be wrong, audit R2).
+- **Clock times are 24-hour** in both languages ("16:00"), never a bare
+  12-hour time. In Ethiopia a bare "4:00" can be read in Ethiopian time,
+  which counts the hours from 6 in the morning, so it is ambiguous.
+- **Dates** are the Gregorian calendar, with the day's name ("Thu 21
+  Nov"), as the dashboard and the paperwork use.
+- Whether the Amharic app shows Ethiopian time of day ("ከሰዓት 10:00") and
+  the Ethiopian calendar is for the review and the pilot (section 18).
+  The date code supports both, so the answer is a setting, not a rewrite.
+- The time zone is the company's (Ethiopia has one, without summer time).
+
+### Text input
+
+- Names accept Ethiopic and Latin; length limits count characters.
+- Numbers (phone, PIN, codes) open the number keypad.
+- Nothing typed is ever thrown away by an error: the field keeps it and
+  says what is needed beside it.
+
+---
+
+## 14. The look
+
+Desk (light) and Night (dark), from `@kiflet/tokens`, the same colours as
+the dashboard. The app follows the phone's setting; the driver can fix it
+to one (section 11). Desk is the better choice in sun.
+
+### Type
+
+| Use | Size (sp) | Weight | Notes |
+|---|---|---|---|
+| Load reference (7K3M) | 34 | 700 | Geist Mono, tabular |
+| Screen title | 24 | 600 | |
+| Section heading | 20 | 600 | |
+| Body | 18 | 400 | line height 1.4; 1.5 for Ethiopic |
+| Secondary | 15 | 400 | never smaller than 14 |
+| Main button | 20 | 600 | |
+
+Latin text uses Geist (bundled, as on the dashboard); Ethiopic uses the
+phone's own font (Noto Sans Ethiopic on most Android phones), tried on the
+pilot's phones before deciding whether to bundle one.
+
+### Sizes
+
+| Element | Size |
+|---|---|
+| Main button | full width, 64 dp tall, at the bottom |
+| Other buttons, list rows, reasons | 56 dp tall |
+| Any tap target | 48 × 48 dp at least, 8 dp apart |
+| Screen padding | 16 dp |
+| Grid | 4 dp |
+
+### Colour
+
+- Text has a contrast of 7:1 or more against its background in Desk
+  (WCAG AAA, for sun), 4.5:1 at least everywhere.
+- Each status has a token (`status.assigned`, `status.in_transit`,
+  `status.delayed`, `status.problem`, `status.arrived`,
+  `status.delivered`, `status.cancelled`) and always shows with its word
+  and its icon.
+- Red is kept for what needs action now; amber for waiting; green for
+  done.
+
+### Icons, motion, sound
+
+- lucide icons (`lucide-react-native`), the dashboard's set, always with a
+  word beside them.
+- Motion only to show where something went (a sheet rising); none when
+  Android's "remove animations" is on.
+- No sounds of the app's own; vibration as in section 8.
+
+---
+
+## 15. Accessibility
+
+The documents name no standard. The app aims at WCAG 2.2 AA as it applies
+to native apps, and AAA contrast in Desk.
+
+- Every control has a TalkBack label and role; the sending pill, the GPS
+  indicator, toasts and notices are announced when they change.
+- Text scales with Android's font size up to 200% without clipping;
+  screens are tested at 100%, 130% and 200%.
+- Nothing is told by colour alone (the map's and the list's status colours
+  have words, unlike the requirements' AC-028.1 and AC-029.5 on the
+  dashboard).
+- Tap targets of 48 dp at least (section 14).
+- Focus moves to the new screen's title, or to the first problem in a
+  form.
+- Plain words, short sentences, one idea a line; icons never alone.
+
+---
+
+## 16. A day with the app
+
+The flows the design must make easy; each becomes an end-to-end test or a
+pilot task (`docs/migration.md`).
+
+1. **Morning at the depot, on Wi-Fi.** The driver opens Kiflet. Home shows
+   two loads from yesterday evening's sync, at once, without waiting. The
+   pull-down brings a third. They tap **Start trip** on the first; it says
+   "Trip started · Undo", and the trip notification appears.
+2. **Six hours without data.** The phone stays in a pocket, screen off.
+   Positions are recorded every minute while moving, the GPS turns off at
+   a long stop, and nothing is sent. The pill says "No signal". At the
+   destination the driver taps **I've arrived**; after 15 minutes the load
+   offers **Send it by SMS**, and they send it. The office sees the
+   arrival from the SMS.
+3. **The delivery, with weak signal.** **Record delivery**: the receiver's
+   name from the suggestions, two photos, the signature, a quick note
+   "Part delivered". Saved. The pill shows "2 waiting · Weak signal", and
+   the sheet shows the delivery sending. Twenty minutes later: "All sent".
+4. **The office cancels while the phone is offline.** The driver reports a
+   delay on a load the office cancelled an hour before. When signal comes
+   back, a notice: "Not applied: the office cancelled 4FJ8 before your
+   update arrived." The load moves to Done as cancelled.
+5. **The phone restarts at night.** The trip notification is gone; a
+   reminder appears after boot. The driver opens Kiflet; recording starts
+   again. The office sees a dashed gap in the trail with its length.
+6. **Another driver takes the phone.** The first signs out ("2 updates have
+   not been sent…"); the second signs in and sees only their own loads.
+   The next day the first driver signs in on the same phone, and their two
+   updates are sent.
+
+---
+
+## 17. Where this differs from the requirements
+
+To be added to Appendix D of the backend's `docs/functional_requirements.md`
+when the app ships.
+
+| Requirement | What the app does | Why |
+|---|---|---|
+| AC-019.2 background tracking (D8 says "while the driver app is open") | records with the screen off, as the requirement asks | D8's reason was the web app; this app removes the departure |
+| D8's "keep the screen on while charging" | dropped | only needed because the PWA records with the screen on |
+| AC-021.5 photos at most 800 × 600 at 70% | 1280 px on the long side at 60%, about 150 KB, set by the server's config | 800 px is too small to read a stamped delivery paper; the file stays under the requirement's 500 KB |
+| AC-014.4 encrypted data on the phone (D7) | not encrypted, still | D7's first reason (the web app) is gone; what remains: Android encrypts the phone's storage, the app's files are private to it, customers' details are hidden at sign-out, and an encryption key lost to a fault on a cheap phone would lose unsent deliveries. Reconsider if a customer asks |
+| FR-025 offline maps (D4) | still not downloaded; the map caches what was viewed | storage on cheap phones; vector tiles may make a corridor small enough to reconsider after the pilot |
+| AC-016.3 filters | three sections: on the road, next, done | a driver has a handful of loads |
+| AC-039.1 a sync every 5 minutes online | every minute while open, as the PWA does; every 5 minutes in battery saver | each sync is small (1–2 KB) |
+| AC-039.3 at most 50 events a batch | the server's limits (section 5 of the architecture) | as the PWA does today |
+| Logistics.md: show drivers only the last 4 digits of customers' phones | full numbers | the driver calls them (AC-017.6) |
+
+---
+
+## 18. Open questions
+
+| Question | Who answers | By |
+|---|---|---|
+| Ethiopian time of day and the Ethiopian calendar in the Amharic app | the native-speaker review, then drivers in the pilot | M6 |
+| "Load" or "shipment" in English, and the Amharic for load and cargo | the review | M6 |
+| Who owns the phones: the company or the driver? It decides how shared phones, data costs and lost phones are handled | the pilot company | M0 |
+| What a paper proof of delivery looks like today: who signs, whether a stamp is used, which copy is kept. It decides whether to ask for a photo of the stamped paper | watching five deliveries in the pilot | M6 |
+| Should a delivery by SMS (code 4) be offered in the app's SMS fallback? It records a delivery without a signature | the product owner | M3 |
+| Drivers who read little: are pictures and words enough, or are spoken prompts needed? | the pilot | M6 |
+| Fingerprint unlock instead of the PIN after the first sign-in | after the pilot | |
+| iOS with Android, or later | the product owner (the backend's `docs/migration.md`, section 11) | M0 |

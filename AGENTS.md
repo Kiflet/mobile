@@ -6,20 +6,26 @@ Kiflet mobile: the driver app for Kiflet, offline-first shipment tracking
 and proof of delivery for Ethiopian trucking companies. React Native with
 Expo, TypeScript, Android first.
 
+- `docs/design.md`: what the driver sees and does, screen by screen, the
+  words and the look, and where the app departs from the requirements
 - `docs/architecture.md`: how the app is built (SQLite, the outbox and
   sync, background GPS, uploads, push)
-- `docs/migration.md`: the plan for replacing the PWA, and the parity
-  checklist
+- `docs/migration.md`: the plan for replacing the PWA, milestone by
+  milestone, and the parity checklist
 - `CHANGELOG.md`: what changed in each release
 - The rest of the system is in [Kiflet/backend](https://github.com/Kiflet/backend):
-  its `docs/architecture.md` (the whole platform), `docs/migration.md` (all
-  phases), `docs/E2E_TEST_GUIDE.md` (every flow; sections 4 and 5 are the
-  driver's) and the PWA this app replaces, `internal/web/static/driver`.
+  its `docs/architecture.md` (the whole platform; section 11 is the API
+  and the driver sync), `docs/migration.md` (all phases; this app goes
+  with phase 3), `docs/E2E_TEST_GUIDE.md` (every flow; sections 4 and 5
+  are the driver's) and the PWA this app replaces,
+  `internal/web/static/driver`.
 
 ## State
 
 No app code yet. Until it ships, the PWA in Kiflet/backend is what drivers
-use, and it is the reference for how each screen must behave.
+use, and it is the reference for how each screen must behave, except where
+`docs/design.md` says otherwise. The PWA has been frozen since
+2026-11-19: it gets fixes, and only what the pilot needs.
 
 ## Rules
 
@@ -30,16 +36,22 @@ use, and it is the reference for how each screen must behave.
   the server ignores repeats. Delete an item only when the server confirms
   it.
 - **No business rules here.** Statuses, what a driver may change them to,
-  reasons and limits come from `/api/driver/config`. The server decides
-  conflicts.
+  reasons, their words in both languages, and limits come from
+  `/api/v1/driver/config`. A code the app doesn't know is shown with its
+  label, never refused. The server decides conflicts.
+- **Nothing is lost.** Rows belong to a driver (`driver_id`); signing out
+  or another driver signing in hides them, never deletes them. A delivery
+  draft outlives its load being taken away.
 - **The API contract is `@kiflet/api`,** generated from Kiflet/backend's
-  `api/openapi/driver.yaml`. A missing field is a change in the backend
-  first.
+  `api/openapi/v1.yaml`: its `driver` operations, under `/api/v1/driver/*`.
+  A missing field is a change in the backend first, released as a new
+  version of the package.
 - **The location task only writes to SQLite;** the sync engine does all
   networking.
 - **The token lives in SecureStore,** never in SQLite or logs.
-- **Every word a driver reads is in English and Amharic** (`src/i18n`,
-  same keys; a test checks).
+- **Every word a driver reads is in English and Amharic:** the app's own
+  in `src/i18n` (same keys; a test checks), the words for the server's
+  codes from the config's `labels`.
 - **Built for cheap phones in bright sun:** large tap targets (48 px and
   up), high contrast, the Desk and Night colours, small photos, little
   storage.
