@@ -194,6 +194,10 @@ empty screen in both themes and both languages.
 
 ## M2: the database and the sync engine
 
+Steps 1 and 3 were built on 2026-12-24. The moves are one action, `move`,
+which takes the status the config names, so a move added on the server
+needs no release. The rest needs `@kiflet/api` from GitHub Packages.
+
 The heart of the app, built and tested before most screens. Steps 1 and 3
 need nothing from the backend and can start as M1 ends. The rest is built
 on `@kiflet/api` once the backend's phase 2 has published it, with the

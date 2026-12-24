@@ -17,9 +17,9 @@ Kiflet is three repositories:
 ## Status
 
 Started. The app opens to an empty Home, in both languages and both
-themes, and does nothing yet (milestone M1 of
-[`docs/migration.md`](docs/migration.md)); the database and the sync
-engine come next (M2). Drivers use the PWA served by
+themes (milestone M1 of [`docs/migration.md`](docs/migration.md)). Its
+database and what a driver can do offline are built and tested, without
+screens yet; sign-in and the sync engine come next (M2). Drivers use the PWA served by
 Kiflet/backend at `/driver/`, frozen since 2026-11-19 except for fixes and
 what the pilot needs. The backend goes first: this app is built on its
 API, `/api/v1`, through the `@kiflet/api` package generated from its
