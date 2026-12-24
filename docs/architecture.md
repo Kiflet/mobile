@@ -113,7 +113,7 @@ The API's conventions, the same for every client:
 | Files | expo-file-system | |
 | Secrets | expo-secure-store | the token |
 | Push | expo-notifications through Expo's push service (FCM on Android) | |
-| Maps | MapLibre React Native, with the platform's vector tiles from `tiles.kiflet.et`, in the style the config names (section 9) | no Google Play services or Google key; Desk and Night styles; tiles cached on the phone |
+| Maps | MapLibre React Native, with the platform's vector tiles from `tiles.kiflet.et`, in the style the config names (section 9) | no Google Play services or Google key; day and night styles; tiles cached on the phone |
 | Languages | i18next with react-i18next, `en` and `am` | |
 | Design tokens | `@kiflet/tokens`, published by Kiflet/web | one source for the web's and the app's colours |
 | API | `@kiflet/api`: types from openapi-typescript and a client from openapi-fetch, generated from the backend's `api/openapi/v1.yaml` | one contract for the backend and its clients |
@@ -579,7 +579,7 @@ Added by the backend's phase 3, each before the milestone that needs it
 | `photo_max_px`, `photo_quality` | section 7 | M4 |
 | `sync_interval_s`, `sync_interval_saving_s` | section 5 | M4 |
 | `sms_commands`, `sms_fallback_after` | the text a driver can send for each move without data (`ET {ref} 1` and so on), and how long without data before the app offers it (15 minutes), for the one-tap SMS (`docs/design.md`, section 5) | M4 |
-| `map_styles` | the map's style URLs, one for Desk and one for Night, replacing `tile_url` for MapLibre | M4 |
+| `map_styles` | the map's style URLs, one for day and one for night, replacing `tile_url` for MapLibre | M4 |
 | `min_app_version`, `recommended_app_version`, for each platform | the update screen and banner (section 11) | M6 |
 
 The buttons on a load's screen come from `transitions` for its effective
@@ -589,7 +589,7 @@ what `transitions` says.
 
 **The map** comes from `tiles.kiflet.et`: the platform's vector tiles, an
 extract of Ethiopia and the Djibouti corridor rebuilt monthly from
-OpenStreetMap, in Desk and Night styles built from `@kiflet/tokens`, and
+OpenStreetMap, in day and night styles built from `@kiflet/tokens`, and
 cached a day on the phone. The backend serves them from its phase 5,
 before Kiflet/web's wave 5. Until the config names a style, the load
 screen shows distance and direction only, as the PWA does offline. A
@@ -832,7 +832,7 @@ what each step delivers, not ahead of it.
 | `POST /api/v1/driver/diagnostics`, kept 30 days | 3 | support | M6 |
 | The two-step sign-in: when the driver's other device last reported items waiting, sign-in says how many and keeps that device's session until the driver confirms | 3 | switching phones, or from the PWA, without stranding a delivery (`docs/migration.md`, M7) | M7 |
 | Positions attributed by the server to every load the driver carries; mock locations stored (`tracking_events.mocked`) and shown | 3 | attribution is a rule, so it belongs to the server; a delivery recorded with a mock location is worth a look | M7 |
-| Map tiles at `tiles.kiflet.et`, in the Desk and Night styles | 5 | the load screen's map (section 9) | none: distance and direction until then |
+| Map tiles at `tiles.kiflet.et`, in the day and night styles | 5 | the load screen's map (section 9) | none: distance and direction until then |
 
 Already done: positions go through RabbitMQ (`tracking.ingest`), so a
 burst of phones coming back into signal waits in a queue.

@@ -23,9 +23,9 @@ async function show(language: Language, scheme: "light" | "dark") {
 afterEach(() => jest.restoreAllMocks());
 
 test.each([
-  ["en", "light", "desk"],
+  ["en", "light", "day"],
   ["en", "dark", "night"],
-  ["am", "light", "desk"],
+  ["am", "light", "day"],
   ["am", "dark", "night"],
 ] as const)(
   "Home with no loads, in %s on a %s phone",
@@ -33,7 +33,10 @@ test.each([
     await show(language, scheme);
     const words = resources[language].translation.home;
     const heading = screen.getByRole("header", { name: words.empty });
-    expect(StyleSheet.flatten(heading.props.style).color).toBe(themes[theme].text);
+    expect(StyleSheet.flatten(heading.props.style).color).toBe(themes[theme].ink);
     expect(screen.getByText(words.emptyHelp)).toBeTruthy();
+    // The road is a picture, not something to read out.
+    expect(screen.queryByTestId("truck")).toBeNull();
+    expect(screen.getByTestId("truck", { includeHiddenElements: true })).toBeTruthy();
   },
 );

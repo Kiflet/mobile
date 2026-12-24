@@ -69,7 +69,7 @@ What stays the same:
 - **The GPS intervals, battery saver and parked logic** (`gps.js`), now
   from the config.
 - **What a driver sees and does:** the same screens, words and order of
-  buttons, in English and Amharic, Desk and Night at large sizes. What
+  buttons, in English and Amharic, day and night at large sizes. What
   changes is listed in `docs/design.md`, section 17.
 
 The PWA keeps working, served by the backend, until no active driver has
@@ -142,7 +142,7 @@ Some of these can't change after the first store release.
 - [ ] **Crash reports:** Sentry's service, or GlitchTip on Kiflet's monitor
       server (the same SDK); decided with the web app.
 - [x] **Map tiles,** settled by the backend: vector tiles at
-      `tiles.kiflet.et` in the Desk and Night styles (its phase 5), named
+      `tiles.kiflet.et` in the day and night styles (its phase 5), named
       by the config (`docs/architecture.md`, section 9). Until the config
       names a style, no map on the load screen, only distance and
       direction, which is what the PWA shows offline.
@@ -156,9 +156,8 @@ Some of these can't change after the first store release.
 - [ ] **Apple Developer Program** only when iOS is wanted. Whether iOS
       comes with Android or later is still open (the backend's
       `docs/migration.md`, section 11).
-- [ ] **Icons:** the mark from the backend's `static/driver/icon.svg` and
-      `icon-maskable.svg`, as an adaptive icon; splash in Desk's
-      background colour.
+- [x] **Icons:** the letter ቅ on a green plate, as Kiflet/web's icon, as
+      an adaptive icon; the splash on the look's day or night background.
 
 ## M1: the empty app
 
@@ -184,9 +183,8 @@ to do before M1 is done: the app opened on a pilot phone.
    check, Jest, the en/am key check, `expo-doctor`; on `main`, an EAS
    Update to `preview`; on a tag, a production build. Dependabot for npm
    and Actions.
-5. Design tokens from `@kiflet/tokens` (a copy of the backend's
-   `static/driver/app.css` values until the package exists), Geist, the
-   type scale and sizes of `docs/design.md`, section 14.
+5. Design tokens from `@kiflet/tokens` (a copy of its values until
+   the package is published), Barlow and Barlow Condensed, the type scale and sizes of `docs/design.md`, section 14.
 6. i18n with both languages and the key-parity test.
 
 **Done when** a development build installs on a pilot phone and shows an
@@ -458,7 +456,7 @@ requirements, on a real phone. Every item passes before production.
       in again.
 - [ ] The SMS fallback: the text from the button changes the status, and
       the confirmation comes back.
-- [ ] Amharic throughout; Desk and Night; text at 200%.
+- [ ] Amharic throughout; day and night; text at 200%.
 
 ---
 
