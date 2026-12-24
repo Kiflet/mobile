@@ -5,16 +5,31 @@ import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
 import { I18nextProvider } from "react-i18next";
 
+import { settingsOf } from "@/data/settings";
 import { preferredLanguage, startI18n } from "@/i18n";
-// Opened and migrated here, before any screen.
-import "@/platform/database";
+// The database is opened and migrated here, before any screen.
+import { phone, startSync } from "@/platform/phone";
+import { signedInDriver } from "@/session/session";
+import { PhoneProvider, useLive } from "@/state/phone";
 import { useTheme } from "@/ui/theme";
 
 const i18n = startI18n("en");
 
 export default function RootLayout() {
+  useEffect(startSync, []);
+  return (
+    <PhoneProvider phone={phone}>
+      <Screens />
+    </PhoneProvider>
+  );
+}
+
+function Screens() {
   const colors = useTheme();
-  const language = preferredLanguage(useLocales());
+  // The driver's choice, which follows them to another phone, else the phone's.
+  const chosen = useLive((db) => settingsOf(db, signedInDriver(db) ?? "").language);
+  const phones = preferredLanguage(useLocales());
+  const language = chosen || phones;
 
   // Android keeps the app running when the phone's language changes.
   useEffect(() => {

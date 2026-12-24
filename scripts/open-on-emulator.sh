@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Installs the APK on the running emulator, turns the network off, and opens
 # the app in each language and theme. Fails unless Home's words are on the
-# screen; keeps a picture of each in screens/. Then checks the database the app
-# made. Needs an emulator image that allows `adb root`, one without Google Play.
+# screen; keeps a picture of each in screens/. Then opens the debug screen and
+# tries to sign in, and checks the database the app made. Needs an emulator
+# image that allows `adb root`, one without Google Play.
 #
 #   scripts/open-on-emulator.sh <apk>
 set -euo pipefail
@@ -13,28 +14,41 @@ mkdir -p screens
 
 words() { node -p "require('./src/i18n/$1.json').home.empty"; }
 
+# Waits until the screen has these words, and takes its picture.
+see() {
+  local expected="$1" name="$2"
+  for _ in $(seq 30); do
+    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
+    if adb exec-out cat /sdcard/ui.xml | grep -F "$expected" > /dev/null; then
+      sleep 1
+      adb exec-out screencap -p > "screens/$name.png"
+      echo "Seen: $name."
+      return
+    fi
+    sleep 2
+  done
+  adb exec-out screencap -p > "screens/failed-$name.png"
+  echo "\"$expected\" never came on the screen ($name)."
+  adb logcat -d -t 300 AndroidRuntime:E ReactNativeJS:V '*:F' '*:S'
+  exit 1
+}
+
+# Taps the middle of these words, on the screen `see` last saw.
+tap() {
+  local x1 y1 x2 y2
+  read -r x1 y1 x2 y2 < <(adb exec-out cat /sdcard/ui.xml |
+    sed -n "s/.*text=\"$1\"[^>]*bounds=\"\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]\".*/\1 \2 \3 \4/p")
+  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+}
+
 open() {
-  local language="$1" night="$2" expected
-  expected="$(words "$language")"
+  local language="$1" night="$2"
   adb shell am force-stop "$app"
   adb shell cmd locale set-app-locales "$app" --user 0 --locales "$language"
   adb shell cmd uimode night "$night"
   adb logcat -c
   adb shell am start -W -n "$app/.MainActivity"
-  for _ in $(seq 30); do
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-    if adb exec-out cat /sdcard/ui.xml | grep -F "$expected" > /dev/null; then
-      sleep 1
-      adb exec-out screencap -p > "screens/$language-night-$night.png"
-      echo "Opened in $language, night mode $night."
-      return
-    fi
-    sleep 2
-  done
-  adb exec-out screencap -p > "screens/failed-$language-night-$night.png"
-  echo "The app opened in $language, night mode $night, without \"$expected\"."
-  adb logcat -d -t 300 AndroidRuntime:E ReactNativeJS:V '*:F' '*:S'
-  exit 1
+  see "$(words "$language")" "$language-night-$night"
 }
 
 adb install "$apk"
@@ -43,6 +57,13 @@ open en no
 open en yes
 open am no
 open am yes
+
+# Signing in without a network goes through all the app takes from the phone
+# (src/platform/phone.ts), and must end in words, not in a crash.
+adb shell am start -W -a android.intent.action.VIEW -d kiflet://debug "$app"
+see "Sign in" debug
+tap "Sign in"
+see "the network failed" debug-no-network
 
 # The tests run the database code on Node's SQLite; this is the phone's.
 migrations="$(node -p "require('./src/data/migrations/meta/_journal.json').entries.length")"

@@ -1,0 +1,50 @@
+import { sql } from "drizzle-orm";
+import { createContext, use, useSyncExternalStore, useMemo, type ReactNode } from "react";
+
+import type { Work } from "@/actions/work";
+import type { Db } from "@/data/db";
+import { signedInDriver, type SessionWork } from "@/session/session";
+import type { Scheduler } from "@/sync/scheduler";
+
+/** What the screens need of the phone (src/platform/phone.ts). */
+export interface AppPhone extends SessionWork {
+  /** Calls the listener after the database has changed. */
+  onChange(listener: () => void): () => void;
+  sync: Scheduler;
+}
+
+const PhoneContext = createContext<AppPhone | null>(null);
+
+export function PhoneProvider(props: { phone: AppPhone; children: ReactNode }) {
+  return <PhoneContext value={props.phone}>{props.children}</PhoneContext>;
+}
+
+export function usePhone(): AppPhone {
+  const phone = use(PhoneContext);
+  if (!phone) throw new Error("No PhoneProvider above this screen");
+  return phone;
+}
+
+/** How many rows were ever changed: another number after every change. */
+const changes = (db: Db) => db.get<{ n: number }>(sql`SELECT total_changes() AS n`).n;
+
+/**
+ * Reads from the database, and again after every change to it: a load as the
+ * driver sees it comes from several tables. Reads are quick, and on the phone.
+ */
+export function useLive<T>(read: (db: Db) => T): T {
+  const { db, onChange } = usePhone();
+  useSyncExternalStore(onChange, () => changes(db));
+  return read(db);
+}
+
+/** What the signed-in driver's actions need; null when nobody is signed in. */
+export function useWork(): Work | null {
+  const phone = usePhone();
+  const driverId = useLive(signedInDriver);
+  return useMemo(() => {
+    if (!driverId) return null;
+    const { db, now, newId, sync } = phone;
+    return { db, driverId, now, newId, requestSync: sync.request };
+  }, [phone, driverId]);
+}
