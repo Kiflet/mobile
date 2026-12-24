@@ -48,6 +48,11 @@ const config: ExpoConfig = {
       "android.permission.READ_EXTERNAL_STORAGE",
       "android.permission.WRITE_EXTERNAL_STORAGE",
       "android.permission.SYSTEM_ALERT_WINDOW",
+      // SecureStore's fingerprint lock and expo-application's install source,
+      // neither of which the app uses.
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.USE_FINGERPRINT",
+      "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
     ],
   },
   ios: {
@@ -114,6 +119,8 @@ const config: ExpoConfig = {
       {
         cameraPermission: "Kiflet needs the camera to photograph the delivery.",
         recordAudioAndroid: false,
+        // Google's scanner adds 6 MB to the APK, and Kiflet scans nothing.
+        barcodeScannerEnabled: false,
       },
     ],
     "expo-notifications",

@@ -663,6 +663,12 @@ release.
 | `POST_NOTIFICATIONS` (Android 13+) | ready check | the trip's notification, messages |
 | `CAMERA` | the first photo | proof of delivery |
 | `RECEIVE_BOOT_COMPLETED` | manifest | the reminder after a restart |
+| `VIBRATE`, `INTERNET` | manifest | a tap felt, a message from the office; the sync |
+
+Libraries add a few of their own that Android grants without asking
+(network state, staying awake for a push, the number on the icon).
+`scripts/check-manifest.mjs` lists them, and CI fails an APK that asks for
+anything else.
 
 - **Target and minimum SDK:** target the API level Google Play requires
   (it rises each August); minimum, Expo's (Android 7). Test on Android 9

@@ -30,8 +30,9 @@ What changed in each release, newest first.
   and background location, the microphone and shared storage are blocked:
   CI checks the permissions in the APK it builds. CI also lints, checks
   types, runs the tests (the two languages have the same keys, every text
-  colour has the contrast it needs) and keeps an APK per kind of phone for
-  14 days.
+  colour has the contrast it needs), opens the app on an emulator with no
+  network in both languages and themes, and keeps an APK per kind of phone
+  for 14 days.
 
 ### Changed
 

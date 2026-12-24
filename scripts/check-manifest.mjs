@@ -21,8 +21,32 @@ const ours = [
   "android.permission.VIBRATE",
 ];
 
-// Android grants these without asking the driver.
-const libraries = [];
+// What the libraries add by themselves. Android grants each without asking
+// the driver: whether there is a network, staying awake to handle a push,
+// receiving it, and (expo-notifications) the number some launchers show on
+// an app's icon.
+const libraries = [
+  "android.permission.ACCESS_NETWORK_STATE",
+  "android.permission.WAKE_LOCK",
+  "com.google.android.c2dm.permission.RECEIVE",
+  "et.kiflet.driver.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION",
+  "android.permission.READ_APP_BADGE",
+  "com.anddoes.launcher.permission.UPDATE_COUNT",
+  "com.htc.launcher.permission.READ_SETTINGS",
+  "com.htc.launcher.permission.UPDATE_SHORTCUT",
+  "com.huawei.android.launcher.permission.CHANGE_BADGE",
+  "com.huawei.android.launcher.permission.READ_SETTINGS",
+  "com.huawei.android.launcher.permission.WRITE_SETTINGS",
+  "com.majeur.launcher.permission.UPDATE_BADGE",
+  "com.oppo.launcher.permission.READ_SETTINGS",
+  "com.oppo.launcher.permission.WRITE_SETTINGS",
+  "com.sec.android.provider.badge.permission.READ",
+  "com.sec.android.provider.badge.permission.WRITE",
+  "com.sonyericsson.home.permission.BROADCAST_BADGE",
+  "com.sonymobile.home.permission.PROVIDER_INSERT_BADGE",
+  "me.everything.badger.permission.BADGE_COUNT_READ",
+  "me.everything.badger.permission.BADGE_COUNT_WRITE",
+];
 
 function fromConfig() {
   const out = execFileSync("npx", ["expo", "config", "--type", "introspect", "--json"], {
