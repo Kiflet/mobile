@@ -15,7 +15,10 @@ export function Bar() {
     >
       <View style={styles.bar}>
         <View
-          style={[styles.mark, { borderColor: colors.plate, backgroundColor: colors.white }]}
+          style={[
+            styles.mark,
+            { borderColor: colors.plate, backgroundColor: colors.white },
+          ]}
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
         >
