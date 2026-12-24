@@ -11,6 +11,8 @@ on:
 
 permissions:
   contents: read
+  # @kiflet/api, which its settings must let this repository read.
+  packages: read
 
 # A newer push to a pull request replaces its run; every commit on main runs.
 concurrency:
@@ -33,7 +35,11 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@kiflet"
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
@@ -60,12 +66,16 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@kiflet"
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v6
       - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
       - run: npx expo prebuild --platform android --no-install
       # Signed with the debug key every Android project comes with: for
       # trying on a phone, never for a store.
