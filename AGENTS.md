@@ -42,6 +42,9 @@ npm run doctor           # the versions the Expo SDK works with
 - The Expo SDK names the versions of React Native, React and the `expo-*`
   packages that work together. Add one with `npx expo install`, never at
   its newest by hand.
+  `react-dom`, `react-native-reanimated` and `react-native-worklets` are
+  listed only to hold them there: expo-router brings them, and npm would
+  take their newest, which the native build refuses.
 - `android/` and `ios/` are generated from `app.config.ts` and not kept.
 - A new permission goes in `app.config.ts`, `scripts/check-manifest.mjs`
   and `docs/architecture.md`, section 12, together. CI checks the built APK
