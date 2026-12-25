@@ -136,8 +136,11 @@ sleep 3
 see "$(words en menu.look)" menu-day
 follow sending
 see "1 thing is waiting to go" sending-day
-# Android's own messages, with the text written and nothing sent.
+# Android's own messages, with the text written and nothing sent. The
+# emulator's are so old that Android says so first, over the text.
 tap "$(words en sms.send)"
+see "built for an older version of Android" sms-notice
+tap "OK"
 see "ET 4F2K 1" sms-written
 follow loads/load-1
 see "$(words en sms.again)" load-texted-day
