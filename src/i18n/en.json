@@ -116,7 +116,87 @@
     "onMyWay": "On my way",
     "unloading": "Waiting to unload",
     "callMe": "Please call me",
-    "roadClosed": "The road ahead is closed"
+    "roadClosed": "The road ahead is closed",
+    "new": "New",
+    "none": "No messages yet."
+  },
+  "menu": {
+    "title": "Menu",
+    "language": "Language",
+    "saver": "Save battery",
+    "saverHelp": "Kiflet sends less often, and the battery lasts longer.",
+    "vibrate": "Vibrate",
+    "vibrateHelp": "When a message comes, and when something is saved.",
+    "look": "Colours",
+    "lookPhone": "As the phone",
+    "lookDay": "Day",
+    "lookNight": "Night",
+    "messages": "Messages",
+    "messagesNew": "Messages, {{n}} new",
+    "sms": "No data? Use SMS",
+    "pin": "Change my PIN",
+    "storage": "Storage and data",
+    "version": "Version {{version}}"
+  },
+  "queue": {
+    "title": "Waiting to send",
+    "none": "Everything is sent",
+    "noneHelp": "The office has all you recorded.",
+    "one": "1 thing is waiting to go",
+    "many": "{{n}} things are waiting to go",
+    "sending": "Sending now…",
+    "waiting": "It goes by itself in a moment.",
+    "noSignal": "No signal. It is safe on this phone, and goes by itself when there is one.",
+    "weak": "The signal is weak. It is safe on this phone, and goes by itself.",
+    "server": "Kiflet can't be reached right now. It is safe on this phone, and goes by itself.",
+    "paused": "Your company's Kiflet account is paused. It is safe on this phone, and goes when the account is back.",
+    "update": "This Kiflet is too old to send. It is safe on this phone, and goes once you update Kiflet.",
+    "delivery": "Delivery, photos: {{n}}",
+    "files": "Files sent: {{sent}} of {{all}}",
+    "message": "Message to the office",
+    "now": "Send now",
+    "last": "Last sent {{when}}",
+    "never": "Nothing has gone from this phone yet"
+  },
+  "storage": {
+    "used": "Kept by Kiflet on this phone",
+    "waiting": "Waiting to send",
+    "today": "Data used today",
+    "month": "Data used this month",
+    "delete": "Delete everything on this phone",
+    "kb": "{{n}} KB",
+    "mb": "{{n}} MB"
+  },
+  "wipe": {
+    "title": "Delete everything?",
+    "help": "Loads, messages and settings are deleted from this phone, those of every driver who used it, and you are signed out. What the office has stays there.",
+    "lost": "This was not sent, and will be lost",
+    "deliveries": "Deliveries",
+    "updates": "Moves and messages",
+    "drafts": "Unfinished deliveries",
+    "others": "Some of it is another driver's.",
+    "sent": "Everything recorded on this phone has been sent.",
+    "yes": "Delete everything",
+    "no": "Keep it"
+  },
+  "leave": {
+    "title": "Sign out?",
+    "help": "You need a signal and your PIN to sign in again.",
+    "one": "1 update has not been sent. It stays on this phone, and goes when you sign in again.",
+    "many": "{{n}} updates have not been sent. They stay on this phone, and go when you sign in again.",
+    "stay": "Stay"
+  },
+  "changePin": {
+    "old": "The PIN you have now",
+    "wrong": "That isn't the PIN you have now.",
+    "done": "Your PIN is changed."
+  },
+  "sms": {
+    "title": "Report by SMS",
+    "help": "Send one of these as a text message to {{number}}. It goes without data, and you get an answer.",
+    "more": "You can write more after the code: what happened, or where you are.",
+    "noNumber": "There is no number for texts yet. Call the office.",
+    "none": "You have no load to report on now."
   },
   "toast": {
     "moved": "{{ref}}: {{status}}",

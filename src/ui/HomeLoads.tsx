@@ -1,7 +1,7 @@
 import ChevronDown from "lucide-react-native/icons/chevron-down";
 import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Pressable, StyleSheet, View } from "react-native";
 
@@ -15,8 +15,9 @@ import { Card } from "./Card";
 import { Icon } from "./Icon";
 import { Priority } from "./Priority";
 import { RoadSign } from "./RoadSign";
+import { Rows } from "./Rows";
 import { Status } from "./Status";
-import { size, useTheme } from "./theme";
+import { size } from "./theme";
 import { ToSend } from "./ToSend";
 import { dueWords, whenWords, type Labels } from "./words";
 
@@ -142,20 +143,6 @@ function Ref({ load }: { load: Load }) {
   );
 }
 
-/** One card of rows, a line between them. */
-export function Rows({ children }: { children: ReactNode[] }) {
-  const colors = useTheme();
-  return (
-    <Card style={styles.rows}>
-      {children.map((row, i) => (
-        <View key={i} style={i > 0 && [styles.ruled, { borderTopColor: colors.rule }]}>
-          {row}
-        </View>
-      ))}
-    </Card>
-  );
-}
-
 const styles = StyleSheet.create({
   road: { padding: 0 },
   underSign: { padding: size.padding, paddingBottom: 0, gap: size.gap },
@@ -179,6 +166,4 @@ const styles = StyleSheet.create({
   bold: { fontWeight: "600" },
   shrink: { flexShrink: 1 },
   done: { gap: size.gap },
-  rows: { padding: 0, gap: 0 },
-  ruled: { borderTopWidth: 1 },
 });

@@ -4,7 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
 import { I18nextProvider } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Appearance, StyleSheet, View } from "react-native";
 
 import { getMeta } from "@/data/meta";
 import { preferredLanguage, startI18n } from "@/i18n";
@@ -16,16 +16,18 @@ import { useTheme } from "./theme";
 import { Toaster } from "./Toaster";
 
 const i18n = startI18n("en");
+const schemes = { phone: "unspecified", day: "light", night: "dark" } as const;
 
 // Every screen, and which of them can be open: no load is shown to someone who
 // isn't signed in, however they got to its screen.
 export function Screens() {
   const colors = useTheme();
-  const { driver, chosen, mustChangePin } = useLive((db) => {
+  const { driver, chosen, look, mustChangePin } = useLive((db) => {
     const id = signedInDriver(db);
     return {
       driver: id,
       chosen: chosenLanguage(db, id),
+      look: getMeta(db, "look") ?? "phone",
       mustChangePin: id !== null && getMeta(db, `profile:${id}`)?.must_change_pin,
     };
   });
@@ -37,6 +39,12 @@ export function Screens() {
   useEffect(() => {
     void i18n.changeLanguage(language);
   }, [language]);
+
+  // Night on a phone that is set to day, or the other way round: useTheme reads
+  // it back.
+  useEffect(() => {
+    Appearance.setColorScheme(schemes[look]);
+  }, [look]);
 
   // Behind the screens: what shows while the keyboard opens or a screen turns.
   useEffect(() => {
@@ -71,6 +79,14 @@ export function Screens() {
             <Stack.Screen name="loads/[id]/index" />
             <Stack.Screen name="loads/[id]/report/[to]" />
             <Stack.Screen name="loads/[id]/messages" />
+            <Stack.Screen name="menu" />
+            <Stack.Screen name="messages" />
+            <Stack.Screen name="sending" />
+            <Stack.Screen name="sms-codes" />
+            <Stack.Screen name="change-pin" />
+            <Stack.Screen name="storage" />
+            <Stack.Screen name="delete-all" />
+            <Stack.Screen name="sign-out" />
           </Stack.Protected>
           <Stack.Protected {...only("language")}>
             <Stack.Screen name="language" />
