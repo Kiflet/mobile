@@ -1,6 +1,6 @@
 import { sql } from "drizzle-orm";
 
-import { write, type Db } from "./db";
+import { rowOf, write, type Db } from "./db";
 import { migrations } from "./migrations";
 
 /**
@@ -11,7 +11,8 @@ import { migrations } from "./migrations";
  */
 export function migrate(db: Db, all: readonly (readonly string[])[] = migrations): void {
   write(db, (tx) => {
-    const { user_version: done } = tx.get<{ user_version: number }>(
+    const { user_version: done } = rowOf<{ user_version: number }>(
+      tx,
       sql`PRAGMA user_version`,
     );
     if (done >= all.length) return;
