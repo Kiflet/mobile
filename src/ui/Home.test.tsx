@@ -256,6 +256,22 @@ describe("news", () => {
     expect(screen.getByText("1 waiting · Paused")).toBeTruthy();
   });
 
+  test("a phone almost full: what Kiflet uses, and where to free space", async () => {
+    const { phone, tap, settle } = await open([onTheRoad]);
+    expect(shown(/almost full/)).toBe(false);
+    await settle(() => phone.activity.setState({ freeKb: 12_000 }));
+    expect(screen.getByText(/almost full/)).toBeTruthy();
+    expect(screen.getByText("Kiflet itself uses 348 KB.")).toBeTruthy();
+    await tap("Free space");
+    expect(phone.freeSpace).toHaveBeenCalledTimes(1);
+
+    // One banner at a time, the more urgent first.
+    phone.server.refuse("/driver/sync", 403, "tenant_suspended");
+    await settle(() => phone.sync.run("asked"));
+    expect(screen.getByText(/account is paused/)).toBeTruthy();
+    expect(shown(/almost full/)).toBe(false);
+  });
+
   test("a load the office took away is not the driver's to drive", async () => {
     const { phone, tap, settle } = await open([onTheRoad]);
     await tap("I've arrived"); // not sent yet, so the phone keeps the load

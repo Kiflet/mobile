@@ -1,5 +1,5 @@
 import { defaultConfig } from "./config";
-import { sendingOf, sortLoads } from "./home";
+import { sendingOf, sortLoads, warningOf } from "./home";
 
 const config = {
   ...defaultConfig,
@@ -69,8 +69,22 @@ describe("the sending pill", () => {
       "paused",
       { waiting: 2, connected: false, state: { trouble: "paused", weak: false } },
     ],
-    ["update", { state: { trouble: "update", weak: false } }],
   ] as const)("says %s for %j", (words, now) => {
     expect(sendingOf({ ...on, ...now })).toBe(words);
+  });
+});
+
+describe("the banner", () => {
+  const MB = 1024;
+  test.each([
+    [null, null, null], // not known yet
+    [null, 50 * MB, null],
+    [null, 50 * MB - 1, "full"],
+    [null, 0, "full"],
+    ["no_answer", 400 * MB, null],
+    ["paused", 400 * MB, "paused"],
+    ["paused", 10 * MB, "paused"], // the most urgent, alone
+  ] as const)("trouble %s with %s KB free: %s", (trouble, freeKb, warning) => {
+    expect(warningOf({ state: { trouble }, freeKb })).toBe(warning);
   });
 });

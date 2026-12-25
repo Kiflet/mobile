@@ -5,9 +5,10 @@
 # must outlive the app being stopped. Then opens the debug screen and
 # tries to sign in, and checks the database the app made. Last, signs a driver
 # in by writing to it (scripts/sample-loads.sql), and shows Home, a load, a
-# report, the messages, and the menu with what it opens; deletes everything on
-# the phone, and checks that it is gone. Needs an emulator image that allows `adb root`, one
-# without Google Play.
+# report, the messages, and the menu with what it opens; fills the phone, for the
+# warning and Android's settings behind it; asks for an update; deletes
+# everything on the phone, and checks that it is gone. Needs an emulator image
+# that allows `adb root`, one without Google Play.
 #
 #   scripts/open-on-emulator.sh <apk>
 set -euo pipefail
@@ -149,6 +150,31 @@ follow change-pin
 see "$(words en changePin.old)" change-pin-day
 follow sign-out
 see "$(words en leave.one)" sign-out-day
+
+# All but 30 MB of the phone is taken.
+free="$(adb shell df -k /data | tr -d '\r' | awk 'NR == 2 { print $4 }')"
+adb shell fallocate -l $(((free - 30000) * 1024)) /data/local/tmp/full
+start no
+see "$(words en home.full)" home-full-day
+tap "$(words en home.freeSpace)"
+see 'package="com.android.settings"' storage-settings
+adb shell rm /data/local/tmp/full
+
+# As the server's 426 leaves it, for the version installed.
+version="$(adb shell dumpsys package "$app" | tr -d '\r' | sed -n 's/.*versionName=//p')"
+adb shell am force-stop "$app"
+adb shell "sqlite3 -bail $database" <<< \
+  "INSERT INTO meta (key, value) VALUES ('too_old', '\"$version\"');"
+start no
+see "$(words en update.title)" update-day
+# There is no Google Play here: the website, in whatever opens it. For the eye.
+tap "$(words en update.now)"
+sleep 3
+adb exec-out screencap -p > screens/update-website.png
+adb shell am force-stop "$app"
+adb shell "sqlite3 -bail $database" <<< "DELETE FROM meta WHERE key = 'too_old';"
+start no
+see "$(words en home.road)" home-again
 
 # What is deleted must be gone from the file too, which only the phone's own
 # SQLite can show.

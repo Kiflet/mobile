@@ -9,6 +9,7 @@ import { AppState, Linking, Platform, Vibration } from "react-native";
 import { createApi } from "@/api/client";
 import { countBytes, note } from "@/data/diag";
 import { settingsOf } from "@/data/settings";
+import { noteVersion } from "@/data/version";
 import { preferredLanguage } from "@/i18n";
 import { chosenLanguage } from "@/session/language";
 import { signedInDriver } from "@/session/session";
@@ -16,7 +17,7 @@ import { createActivity, type AppPhone } from "@/state/phone";
 import { fetchConfig, runSync, type SyncWork } from "@/sync/engine";
 import { createScheduler } from "@/sync/scheduler";
 
-import { db, onDatabaseChange, storageKb } from "./database";
+import { db, freeKb, onDatabaseChange, storageKb } from "./database";
 import { tokens } from "./tokens";
 
 const app = Constants.expoConfig;
@@ -41,6 +42,16 @@ async function open(links: string[]) {
   }
 }
 
+/** Android's storage settings, or all of them on a phone that hides those. */
+async function freeSpace() {
+  try {
+    await Linking.sendIntent("android.settings.INTERNAL_STORAGE_SETTINGS");
+  } catch {
+    // Not Linking.openSettings: that page is Kiflet's, with "Clear storage" on it.
+    await Linking.sendIntent("android.settings.SETTINGS").catch(() => undefined);
+  }
+}
+
 const api = createApi({
   baseUrl: `${app?.extra?.apiUrl}/api/v1`,
   fetch: (input, init) => fetch(input, init),
@@ -52,6 +63,7 @@ const api = createApi({
   language: () =>
     chosenLanguage(db, signedInDriver(db)) ?? preferredLanguage(getLocales()),
   onBytes: (up, down) => countBytes(db, now(), up, down),
+  onVersion: (taken) => noteVersion(db, appVersion, taken),
 });
 
 const work = {
@@ -91,13 +103,16 @@ export const phone: AppPhone = {
   sync: createScheduler(
     (why) => runSync(work, why),
     (error) => note(db, now(), "sync_broke", String(error)),
-    (syncing) => activity.setState({ syncing }),
+    // Every minute or so, and when the driver comes back to the app.
+    (syncing) => activity.setState({ syncing, freeKb: freeKb() }),
   ),
   activity,
   buzz,
   dial: (number) => void open([`tel:${number}`]),
   open: (links) => void open(links),
   storageKb,
+  freeSpace: () => void freeSpace(),
+  updateUrls: app?.extra?.updateUrls,
 };
 
 /**

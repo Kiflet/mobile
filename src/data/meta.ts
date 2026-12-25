@@ -73,6 +73,8 @@ interface Values {
   look: Look;
   config: { etag: string | null; config: unknown };
   lease: { holder: string; until: number };
+  /** The version of the app the server refused as too old (src/data/version.ts). */
+  too_old: string;
   [profile: `profile:${string}`]: Profile;
   [sync: `sync:${string}`]: SyncState;
   /**

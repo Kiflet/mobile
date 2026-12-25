@@ -7,10 +7,11 @@ import { I18nextProvider } from "react-i18next";
 import { Appearance, StyleSheet, View } from "react-native";
 
 import { getMeta } from "@/data/meta";
+import { isTooOld } from "@/data/version";
 import { preferredLanguage, startI18n } from "@/i18n";
 import { chosenLanguage } from "@/session/language";
 import { signedInDriver } from "@/session/session";
-import { useLive } from "@/state/phone";
+import { useLive, usePhone } from "@/state/phone";
 
 import { useTheme } from "./theme";
 import { Toaster } from "./Toaster";
@@ -22,9 +23,11 @@ const schemes = { phone: "unspecified", day: "light", night: "dark" } as const;
 // isn't signed in, however they got to its screen.
 export function Screens() {
   const colors = useTheme();
-  const { driver, chosen, look, mustChangePin } = useLive((db) => {
+  const { appVersion } = usePhone();
+  const { tooOld, driver, chosen, look, mustChangePin } = useLive((db) => {
     const id = signedInDriver(db);
     return {
+      tooOld: isTooOld(db, appVersion),
       driver: id,
       chosen: chosenLanguage(db, id),
       look: getMeta(db, "look") ?? "phone",
@@ -51,13 +54,9 @@ export function Screens() {
     void SystemUI.setBackgroundColorAsync(colors.ground);
   }, [colors.ground]);
 
-  const start = driver
-    ? mustChangePin
-      ? "choose-pin"
-      : "index"
-    : chosen
-      ? "sign-in"
-      : "language";
+  const signedOut = chosen ? "sign-in" : "language";
+  const signedIn = mustChangePin ? "choose-pin" : "index";
+  const start = tooOld ? "update" : driver ? signedIn : signedOut;
   const only = (screen: typeof start) => ({
     guard: start === screen,
     redirectTo: { name: start },
@@ -97,6 +96,9 @@ export function Screens() {
           </Stack.Protected>
           <Stack.Protected {...only("choose-pin")}>
             <Stack.Screen name="choose-pin" />
+          </Stack.Protected>
+          <Stack.Protected {...only("update")}>
+            <Stack.Screen name="update" />
           </Stack.Protected>
           <Stack.Screen name="debug" />
         </Stack>

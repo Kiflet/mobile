@@ -41,3 +41,6 @@ export function onDatabaseChange(listener: () => void): () => void {
 
 /** What Kiflet keeps on the phone, in KB: the database, photos and all. */
 export const storageKb = () => Math.round((Paths.document.size ?? 0) / 1024);
+
+/** What is free on the phone, in KB. */
+export const freeKb = () => Math.round(Paths.availableDiskSpace / 1024);

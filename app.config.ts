@@ -138,6 +138,12 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true },
   extra: {
     apiUrl,
+    // Where the update screen sends the driver. Both have to be there before a
+    // minimum version is ever asked for (docs/migration.md, M6).
+    updateUrls: {
+      store: `market://details?id=${id}`,
+      website: "https://kiflet.et/driver-app",
+    },
     // The sync engine's debug screen (src/ui/Debug.tsx), in every build but
     // the store's.
     debugScreen: process.env.EAS_BUILD_PROFILE !== "production",

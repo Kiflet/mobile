@@ -483,7 +483,7 @@ office (the backend's phase 3, by M7).
 | Location turned off in quick settings | no fixes | the trip notification says so; Home shows a banner with a button to turn it on |
 | Permission lowered in settings | recording can't start | the ready check opens on the next start |
 | Doze | location keeps coming to a foreground service; the network may be held back | positions wait in SQLite; the next sync sends them |
-| Storage full | writes fail | positions thinned (section 4); a banner |
+| Storage nearly full | under 50 MB free, looked at with each sync and when the app is opened | a banner; positions thinned (section 4) |
 
 The backend draws gaps honestly: if the phone was quiet over 20 minutes
 while the truck moved, the trail shows a dashed line with how long
@@ -655,9 +655,12 @@ release.
 - **Every request carries** `X-App-Version`, `X-App-Build` and
   `X-App-Platform`. Below the minimum version for its platform the backend
   answers `426` `app_too_old`, and the app shows the update screen with the
-  Play and APK links while keeping everything waiting. Below the
+  Play and website links while keeping everything waiting. The phone notes
+  which version was refused (`too_old`, `src/data/version.ts`), at the
+  sign-in as in a sync: an updated app opens to work at once, without a
+  signal too, and an answer that isn't a `426` clears it. Below the
   recommended version, a banner. Both versions come in the config (the
-  backend's phase 3, by M6).
+  backend's phase 3, by M6), and the banner with them.
 - **The backend serves the app versions still on phones:** the last two
   releases, or 90 days, whichever is longer. Its CI fails a breaking
   change to a `driver` operation (oasdiff), and it tests against the
@@ -859,7 +862,7 @@ text (Kiflet/backend#67).
 |---|---|---|
 | `files.kiflet.et` open to phones by M5: the backend's plan puts it through Caddy in phase 5, but M5's presigned uploads need it | phones upload straight to storage | no presigned uploads |
 | The device block stored from M4, not M6 | reading the field test from the server | the field test's figures are read on each phone |
-| The update screen's links in the config (`update_urls`: Play, and the website's APK) | changing them without a release | built into the app |
+| The update screen's links in the config (`update_urls`: Play, and the website's APK) | changing them without a release | built into the app (`updateUrls`, `app.config.ts`) |
 | Pushes that carry no customer's name or phone | they show on a locked screen | |
 | A sign-in refused with codes that tell a wrong PIN from an office account (both `401` `unauthorized` today), and a locked account from a deactivated one (both `403` `forbidden`), with the time the lock ends | the app chooses its words by `code`, and says until when an account is locked (the parity checklist) | a `401` reads "The phone number or the PIN is wrong"; for a `403` the sign-in screen shows the server's English words, without a time |
 | Each town's name in the other language, with the loads (`destination_city` is as the office typed it) | the road sign has both, as on the road (`docs/design.md`, section 14) | the sign has the one name |

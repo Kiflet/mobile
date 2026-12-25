@@ -20,6 +20,8 @@ export interface ApiOptions {
   language(): string;
   /** What goes over the network, near enough: bodies, not headers. */
   onBytes?(up: number, down: number): void;
+  /** Whether the server takes this version of the app, whenever an answer says. */
+  onVersion?(taken: boolean): void;
 }
 
 type Answer<T> = { data?: T; error?: unknown; response: Response };
@@ -72,8 +74,8 @@ export function createApi(options: ApiOptions) {
     ...(token && { Authorization: `Bearer ${token}` }),
   });
 
-  /** The answer, when it is a good one or has the status `fine`. */
-  async function answered<T>(asked: Promise<Answer<T>>, fine?: number) {
+  /** The answer, when it is a good one or has the status `also`. */
+  async function answered<T>(asked: Promise<Answer<T>>, also?: number) {
     let answer;
     try {
       answer = await asked;
@@ -82,7 +84,9 @@ export function createApi(options: ApiOptions) {
       throw new NoAnswer("the answer isn't JSON", { cause: error });
     }
     const { response } = answer;
-    if (!response.ok && response.status !== fine) throw refusal(response, answer.error);
+    const fine = response.ok || response.status === also;
+    if (fine || response.status === 426) options.onVersion?.(fine);
+    if (!fine) throw refusal(response, answer.error);
     return answer;
   }
   async function take<T>(asked: Promise<Answer<T>>) {
