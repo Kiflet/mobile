@@ -188,7 +188,7 @@ task's runtime may write too.
 | Table | Main columns | Notes |
 |---|---|---|
 | `shipments` | `driver_id`, `id`, `tracking_number`, `ref`, `status`, `status_reason`, `priority`, `eta`, `delivered_at`, `updated_at`, `removed_reason`, `json` | the server's copy, replaced whole when a sync brings the load. Columns only for what the app filters, sorts or changes; everything else (the places, the people, the cargo) is read from `json`, the server's whole object, typed by `@kiflet/api`, so it is stored once and a new server field needs no migration. A load taken away that has a draft or items not yet sent stays, with the reason in `removed_reason`, until they are gone. Keyed by driver and load: a load can pass between two drivers who share a phone |
-| `outbox` | `seq` (insertion order), `client_id` (UUID, unique), `driver_id`, `kind` (`status`, `pod`, `message`), `shipment_id`, `payload` (JSON), `recorded_at`, `send_after`, `attempts`, `last_error` | sent in `seq` order per load (section 5); a move waits until `send_after`, 5 s, for the driver's Undo (`docs/design.md`, section 5); deleted when the server has answered for good |
+| `outbox` | `seq` (insertion order), `client_id` (UUID, unique), `driver_id`, `kind` (`status`, `pod`, `message`), `shipment_id`, `payload` (JSON), `recorded_at`, `send_after`, `attempts`, `last_error`, `sms` (whether the driver opened a text for the move, or declined to) | sent in `seq` order per load (section 5); a move waits until `send_after`, 5 s, for the driver's Undo (`docs/design.md`, section 5); deleted when the server has answered for good |
 | `positions` | `seq`, `client_id`, `driver_id`, `shipment_id`, `lat`, `lng`, `accuracy_m`, `speed_kph`, `heading`, `battery`, `mocked`, `recorded_at` | sent in batches; deleted when accepted; capped (below) |
 | `files` | `id`, `driver_id`, `owner` (a draft, or an outbox `client_id`), `kind` (`photo`, `signature`), `uri`, `bytes`, `md5`, `taken_at`, `lat`, `lng`, `storage_key`, `state` (`local`, `uploading`, `uploaded`) | a delivery in the outbox waits until its files are uploaded; a photo keeps when and where it was taken (AC-021.3, AC-021.4) |
 | `drafts` | `shipment_id`, `driver_id`, `form` (JSON), `updated_at` | a delivery being recorded (`docs/design.md`, section 6) |
@@ -849,7 +849,9 @@ what each step delivers, not ahead of it.
 | Map tiles at `tiles.kiflet.et`, in the day and night styles | 5 | the load screen's map (section 9) | none: distance and direction until then |
 
 Already done: positions go through RabbitMQ (`tracking.ingest`), so a
-burst of phones coming back into signal waits in a queue.
+burst of phones coming back into signal waits in a queue. And a move the
+driver also told by SMS is no conflict when the sync brings it: it dates the
+text (Kiflet/backend#67).
 
 ### Asked for, not yet in the backend's plan
 
@@ -861,7 +863,6 @@ burst of phones coming back into signal waits in a queue.
 | Pushes that carry no customer's name or phone | they show on a locked screen | |
 | A sign-in refused with codes that tell a wrong PIN from an office account (both `401` `unauthorized` today), and a locked account from a deactivated one (both `403` `forbidden`), with the time the lock ends | the app chooses its words by `code`, and says until when an account is locked (the parity checklist) | a `401` reads "The phone number or the PIN is wrong"; for a `403` the sign-in screen shows the server's English words, without a time |
 | Each town's name in the other language, with the loads (`destination_city` is as the office typed it) | the road sign has both, as on the road (`docs/design.md`, section 14) | the sign has the one name |
-| A move the driver has told by SMS isn't a conflict when the sync brings it. An SMS is timed by its arrival, so a move made before it and synced after it is refused as `stale` (`ChangeStatus`): after "arrived" by SMS, the "start trip" still on the phone is refused, and after "start trip" by SMS, an "arrived" already on the phone is refused and lost | **Send it by SMS** (`docs/design.md`, section 5) would bring drivers false "Not applied" notices, or lose their arrival | the app doesn't offer the SMS yet |
 | When the office last changed a load's destination | the load marks it (`docs/design.md`, section 5; AC-017.7) | the new destination is shown, unmarked |
 | Location sharing among the settings the server keeps and returns | it follows the driver to another phone (`docs/design.md`, section 11) | it is said with every sync (`tracking_paused`) but stays with the phone |
 | A delivery kept when the receiver's phone number can't be read | today it is refused for good (`invalid`), and the signature and photos go with it, for a typo in an optional field | the delivery screen (M5) has to check the number before saving |

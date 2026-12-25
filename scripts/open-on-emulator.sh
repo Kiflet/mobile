@@ -115,12 +115,18 @@ sleep 3
 see "Unload at gate 3, not gate 1." messages-keyboard
 
 adb shell am force-stop "$app"
-adb shell "sqlite3 $database" <<< \
-  "UPDATE meta SET value = json_set(value, '\$.code', 'am') WHERE key = 'language';"
+# In Amharic, and with the trip started 20 minutes ago and no data for 30: the
+# load offers to tell the office by SMS.
+adb shell "sqlite3 -bail $database" << 'SQL'
+UPDATE meta SET value = json_set(value, '$.code', 'am') WHERE key = 'language';
+UPDATE outbox SET recorded_at = recorded_at - 1200000;
+UPDATE meta SET value = json_set(value, '$.lastSyncAt', value ->> '$.lastSyncAt' - 1800000)
+WHERE key = 'sync:driver-1';
+SQL
 start yes
 see "$(words am home.road)" home-night
 follow loads/load-1
-see "$(words am load.directions)" load-night
+see "$(words am sms.send)" load-night
 follow menu
 see "$(words am menu.look)" menu-night
 tap "English"
@@ -130,6 +136,11 @@ sleep 3
 see "$(words en menu.look)" menu-day
 follow sending
 see "1 thing is waiting to go" sending-day
+# Android's own messages, with the text written and nothing sent.
+tap "$(words en sms.send)"
+see "ET 4F2K 1" sms-written
+follow loads/load-1
+see "$(words en sms.again)" load-texted-day
 follow messages
 see "Unload at gate 3, not gate 1." all-messages-day
 follow sms-codes
