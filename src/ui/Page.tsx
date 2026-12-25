@@ -2,6 +2,7 @@ import ArrowLeft from "lucide-react-native/icons/arrow-left";
 import { useFocusEffect, useRouter } from "expo-router";
 import {
   useCallback,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -10,6 +11,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Pressable,
   ScrollView,
@@ -97,10 +99,25 @@ function TitleBar({ title }: { title: string }) {
   );
 }
 
+/** Whether the keyboard covers the bottom of the screen, the phone's bar there too. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const shown = Keyboard.addListener("keyboardDidShow", () => setOpen(true));
+    const hidden = Keyboard.addListener("keyboardDidHide", () => setOpen(false));
+    return () => {
+      shown.remove();
+      hidden.remove();
+    };
+  }, []);
+  return open;
+}
+
 function Foot({ children }: { children: ReactNode }) {
   const colors = useTheme();
   const id = useId();
   const [height, setHeight] = useState(0);
+  const typing = useKeyboardOpen();
   // Toasts are said above the open screen's foot. The screen left lets go of
   // its own only: the one opened may have said how tall its foot is already.
   useFocusEffect(
@@ -113,7 +130,7 @@ function Foot({ children }: { children: ReactNode }) {
   return (
     <SafeAreaView
       testID="foot"
-      edges={["bottom", "left", "right"]}
+      edges={typing ? ["left", "right"] : ["bottom", "left", "right"]}
       onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
       style={{ backgroundColor: colors.surface }}
     >

@@ -36,10 +36,11 @@ see() {
   exit 1
 }
 
-# Taps the middle of what has these words, on the screen `see` last saw.
+# Taps the middle of what has these words, on the screen `see` last saw. A
+# field has the same words as its label, and comes last: `tap <words> '$'`.
 tap() {
   local bounds x1 y1 x2 y2
-  bounds="$(adb exec-out cat /sdcard/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" | sed -n 1p |
+  bounds="$(adb exec-out cat /sdcard/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" | sed -n "${2:-1}p" |
     grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9\n' ' ')" || {
     echo "There is no \"$1\" to tap."
     exit 1
@@ -103,6 +104,9 @@ tap "Start trip"
 see "$(words en home.toSend)" load-started
 follow loads/load-1/report/delayed
 see "$(words en report.whyDelay)" report-day
+tap "$(words en report.note)" '$'
+sleep 3
+see "$(words en report.send)" report-keyboard
 follow loads/load-1/messages
 see "Road works near Debre Markos. Take it slowly." messages-day
 tap "$(words en messages.box)"

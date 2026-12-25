@@ -1,4 +1,5 @@
 import { fireEvent, screen } from "expo-router/testing-library";
+import { Keyboard } from "react-native";
 
 import { unseenMessages } from "@/data/messages";
 import { getMeta, setMeta } from "@/data/meta";
@@ -65,7 +66,10 @@ const shown = (what: string | RegExp) => screen.queryByText(what) !== null;
 const button = (name: string | RegExp) => screen.queryByRole("button", { name });
 const lastMove = (phone: Driver) => waitingFor(phone.db, "driver-1", "load-1").at(-1);
 
-afterEach(() => useToasts.setState({ toast: null, foot: null }));
+afterEach(() => {
+  jest.restoreAllMocks();
+  useToasts.setState({ toast: null, foot: null });
+});
 
 describe("a load", () => {
   test("says where to, by when, what it is, and whom to call", async () => {
@@ -341,4 +345,19 @@ test("a toast is said above the open screen's main button", async () => {
   const layout = { nativeEvent: { layout: { height: 104 } } };
   await settle(() => fireEvent(screen.getByTestId("foot"), "layout", layout));
   expect(useToasts.getState().foot?.height).toBe(104);
+});
+
+test("the main button sits on the keyboard, with no gap for the phone's bar", async () => {
+  const listeners = new Map<string, () => void>();
+  jest.spyOn(Keyboard, "addListener").mockImplementation((event, listener) => {
+    listeners.set(event, listener as () => void);
+    return { remove: () => listeners.delete(event) } as never;
+  });
+  const { settle } = await open({}, { at: "/messages" });
+  const edges = () => screen.getByTestId("foot").props.edges;
+  const closed = edges();
+  await settle(listeners.get("keyboardDidShow"));
+  expect(edges()).not.toEqual(closed);
+  await settle(listeners.get("keyboardDidHide"));
+  expect(edges()).toEqual(closed);
 });
