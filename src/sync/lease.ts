@@ -7,7 +7,7 @@ import { waitLeft } from "./backoff";
 const LEASE_MS = 2 * 60_000;
 
 /**
- * The app and its location task can run at once, each with a sync engine of
+ * The app and its background sync can run at once, each with a sync engine of
  * its own; only the holder of the lease syncs. Takes it, or renews it. Returns
  * 0, or how long another holds it: at most until a holder that died loses it.
  */

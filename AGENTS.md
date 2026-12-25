@@ -26,7 +26,8 @@ The database, the driver's actions, uploads and the sync engine are built
 (M2), and the first screens on them (M3): the language, sign-in and the PIN,
 Home, a load, reports, messages, the menu with its settings, and the sending
 sheet with **Send it by SMS**, the banners for a paused company and a phone
-almost full, and the update screen. Next is M4: positions in the background.
+almost full, and the update screen. Of M4, trips are recorded in the
+background; next is its ready check, then the sync when nothing is recorded.
 Until it ships, the PWA in Kiflet/backend is what drivers use, and it is the
 reference for how each screen must behave, except where `docs/design.md` says
 otherwise. The PWA has been frozen since
@@ -58,8 +59,8 @@ npm run conformance      # the sync engine against a running backend (README.md)
   writes the migration. Migrations only add (tables, nullable columns): a
   rolled-back update must still open the database. Never edit one that has
   shipped.
-- `src/actions`, `src/api`, `src/data`, `src/domain`, `src/session`,
-  `src/sync` and `src/uploads` import no React and no Expo module (lint
+- `src/actions`, `src/api`, `src/data`, `src/domain`, `src/location`,
+  `src/session`, `src/sync` and `src/uploads` import no React and no Expo module (lint
   checks). They run in Node, in the tests, on the real schema
   (`test/phone.ts`); what they need of the phone comes from
   `src/platform/phone.ts`.
@@ -95,8 +96,10 @@ npm run conformance      # the sync engine against a running backend (README.md)
   `api/openapi/v1.yaml`: its `driver` operations, under `/api/v1/driver/*`.
   A missing field is a change in the backend first, released as a new
   version of the package.
-- **The location task only writes to SQLite;** the sync engine does all
-  networking.
+- **The recorder only writes to SQLite** (`src/location`); the sync engine
+  does all networking.
+- **Timers stand still off screen.** What must happen there too uses `after`
+  (`src/domain/timers.ts`), never `setTimeout`.
 - **The token lives in SecureStore,** never in SQLite or logs.
 - **Every word a driver reads is in English and Amharic:** the app's own
   in `src/i18n` (same keys; a test checks), the words for the server's

@@ -17,7 +17,7 @@ import { useToasts } from "@/state/toast";
 
 import { openApp, title } from "../../test/app";
 import { Driver } from "../../test/driver";
-import { aMessage } from "../../test/server";
+import { aLoad, aMessage } from "../../test/server";
 
 const { en, am } = { en: resources.en.translation, am: resources.am.translation };
 const shown = (what: string | RegExp) => screen.queryAllByText(what).length > 0;
@@ -34,7 +34,7 @@ async function open(at = "/", before: (driver: Driver) => unknown = () => undefi
   driver.server.config = {
     ...driver.server.config,
     moves: {
-      assigned: [],
+      assigned: [{ to: "in_transit", move: "in_transit" }],
       in_transit: [{ to: "arrived", move: "arrived" }],
       delivered: [],
     },
@@ -90,6 +90,25 @@ describe("the menu", () => {
     await settle(() => phone.activity.setState({ recording: "paused" }));
     await tap(en.gps.shareAgain);
     expect(settingsOf(phone.db, "driver-1").shareLocation).toBe(true);
+  });
+
+  test("a trip started without sharing offers to share it again", async () => {
+    const assigned = aLoad({ id: "load-1", status: "assigned" });
+    const { phone, tap } = await open("/loads/load-1", (driver) => {
+      changeSetting(driver, "shareLocation", false);
+      driver.server.next({ shipments: [assigned] });
+      return driver.sync();
+    });
+    phone.activity.setState({ recording: "paused" });
+    await tap("Start trip");
+    expect(screen.getByRole("button", { name: en.gps.shareAgain })).toBeTruthy();
+    expect(phone.load()?.status).toBe("in_transit");
+  });
+
+  test("the sending page counts the positions apart", async () => {
+    await open("/sending", (driver) => driver.drive(12));
+    expect(screen.getByText("Positions of your trip waiting: 12")).toBeTruthy();
+    expect(screen.getByText(en.queue.none)).toBeTruthy();
   });
 
   test("the trip's page says how it goes, with the server's numbers", async () => {

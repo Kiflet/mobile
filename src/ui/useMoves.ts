@@ -5,6 +5,7 @@ import { move, undo } from "@/actions/move";
 import type { Work } from "@/actions/work";
 import type { Load } from "@/data/loads";
 import { placeNow } from "@/data/positions";
+import { settingsOf } from "@/data/settings";
 import type { Config } from "@/domain/config";
 import { reasonsFor } from "@/domain/moves";
 import { usePhone } from "@/state/phone";
@@ -29,6 +30,10 @@ export function useMoves(work: Work, config: Config) {
     say(t("toast.moved", { ref: load.ref, status: label("status", to) }), () => {
       if (!undo(work, id)) say(t("toast.tooLate"));
     });
+    // Setting off without sharing where they are: that page offers it again.
+    if (load.status === "assigned" && !settingsOf(work.db, work.driverId).shareLocation) {
+      router.navigate("/recording");
+    }
   }
 
   /** One tap, or the report's screen for a move that needs a reason. */

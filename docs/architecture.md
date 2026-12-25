@@ -106,7 +106,7 @@ The API's conventions, the same for every client:
 | Reading data | `useLive` (`src/state/phone.tsx`): a read of the database, run again after each change, on expo-sqlite's change listener | screens re-render when the sync engine writes. Not Drizzle's `useLiveQuery`, which follows one table: a load as the driver sees it comes from several. Screens never read the network, so a server-state cache (TanStack Query) has nothing to do |
 | App state | Zustand, only for what isn't in SQLite (connectivity, a sync in flight) | |
 | Connectivity | @react-native-community/netinfo | |
-| Location | expo-location with expo-task-manager, as an Android foreground service | GPS with the screen off (section 6) |
+| Location | expo-location (`next`), as an Android foreground service | GPS with the screen off (section 6) |
 | Background work | expo-background-task | a sync about every 15 minutes when no trip is recording |
 | Camera | expo-camera, inside the app; expo-image-manipulator | handing over to the system's camera app lets a 2 GB phone kill Kiflet meanwhile (the PWA's drafts exist for that reason) |
 | Signature | a small pad of our own: react-native-gesture-handler and react-native-svg, saved as PNG with react-native-view-shot | no WebView: a phone without Google Play keeps the System WebView it was sold with |
@@ -144,7 +144,7 @@ flowchart TB
   end
   DB[("SQLite")]
   FILES[("files")]
-  TASK["location task<br/>(may run headless)"]
+  TASK["recorder<br/>(goes on without screens)"]
 
   S1 -- "live queries" --> DB
   S1 -- "do" --> ACT -- "one transaction:<br/>new state + outbox row" --> DB
@@ -168,12 +168,19 @@ flowchart TB
   directly; the platform pieces (database, clock, network, files) come in
   through small interfaces. So the parts that must not break are tested
   in Jest without a phone (section 15).
-- **Two runtimes.** The location task can run with no screen open: Android
-  starts the app's JavaScript without its UI. So nothing the task or the
-  sync engine needs may live only in memory: SQLite holds the outbox, the
-  cursor, the backoff, the active load and the settings. Two runtimes can
-  be alive at once, so the sync engine takes a lease in SQLite before it
-  runs (section 5).
+- **Without screens.** The recorder starts with the app, not with its
+  screens: swiped away while it records a trip, the app goes on without
+  them, and has new ones when it is opened again (`openPhone`). Android
+  also starts the app's JavaScript without its UI, for the sync of
+  expo-background-task. So nothing the recorder or the sync engine needs
+  may live only in memory: SQLite holds the outbox, the cursor, the
+  backoff, the active load, where the trip is and the settings. Two
+  runtimes can be alive at once, so the sync engine takes a lease in
+  SQLite before it runs (section 5).
+- **Timers off screen.** React Native stops JavaScript's timers while the
+  app is off screen. What must go on there, the sync and a request's time
+  limit, uses `after` (`src/domain/timers.ts`), and each position that
+  comes rings what is due (`ringDue`).
 
 ---
 
@@ -210,8 +217,9 @@ Rules:
 - **Space:** delivered and cancelled loads, and their messages, are
   deleted 7 days after they finish; files as soon as the server confirms
   the delivery. Positions are capped at 20,000 rows (two weeks at one a
-  minute, about 3 MB); past that the oldest are thinned to one every 5
-  minutes, never dropped outright, and the thinning is logged. The menu
+  minute, about 3 MB); past that the older half is thinned to one every 5
+  minutes, and the thinning is logged. Once that half is thinned already,
+  its oldest are over a month old, which the server refuses: they go. The menu
   shows the space used, as the PWA's does.
 - **Migrations are additive:** new tables and new nullable columns only.
   An EAS Update can be rolled back to a bundle older than a migration that
@@ -289,7 +297,7 @@ none can be missed (its audit of 2026-11-19, D1).
 ```mermaid
 stateDiagram-v2
   [*] --> Idle
-  Idle --> Scheduled: action, timer, network back,<br/>app shown, push, location task
+  Idle --> Scheduled: action, timer, network back,<br/>app shown, push, recorder
   Scheduled --> Running: lease taken
   Scheduled --> Idle: lease held elsewhere
   Running --> Uploading: a delivery's files<br/>not uploaded
@@ -313,9 +321,9 @@ stateDiagram-v2
 - Every 60 s while the app is on screen; every 5 minutes in battery saver.
 - When the network comes back, and when the app comes to the screen.
 - When a push arrives.
-- From the location task while a trip records: when positions have waited
-  5 minutes and no sync ran meanwhile. The task asks the engine; it never
-  sends anything itself.
+- Off screen while a trip records, as on it: each position rings the
+  timer of a sync that is due (section 3), so within a minute of its time
+  on the road, and 5 when parked. The recorder never sends anything itself.
 - From expo-background-task, about every 15 minutes as Android allows,
   when nothing is recording.
 - Again at once while the response says `more` or items are left.
@@ -429,8 +437,11 @@ so they can be tuned after the pilot without a release:
 |---|---|---|
 | Moving | one a minute once the truck has moved over 75 m; at least one every 5 minutes | high |
 | Parked: within 75 m for 10 minutes | the GPS off; a balanced fix every 5 minutes; over 150 m away means moving again | balanced (network) |
-| Battery saver: chosen, or under 20% and not charging | one every 15 minutes; parked checks every 15 | low; fixes up to 3 km accepted |
+| Battery saver: chosen, or under 20% and not charging | one every 15 minutes; parked checks every 15 | balanced; fixes up to 3 km accepted |
 | No load assigned or on the road, location sharing off, or signed out | nothing; the service stops | |
+
+A load counts while the config has a move left for its status: before the
+phone has the config, nothing is recorded.
 
 Fixes vaguer than 500 m (3 km in battery saver) are dropped. Each position
 records whether Android marked it as coming from a mock-location app; the
@@ -439,14 +450,30 @@ office (the backend's phase 3, by M7).
 
 ### How it runs
 
-- `Location.startLocationUpdatesAsync` with a task defined by
-  `TaskManager.defineTask` and a **foreground service** notification
-  ("Kiflet is recording your trip"), so Android doesn't stop it with the
-  screen off. Changing state (moving, parked, saving) restarts the updates
-  with that state's accuracy, `timeInterval` and `distanceInterval`.
-- The task only writes positions to SQLite, tagged with the load on the
-  road (or the one assigned), as today. It never calls the network; it
-  may ask the sync engine to run.
+- `src/location/recorder.ts` decides: whether there is a trip to record,
+  with which load, and what to ask of the phone. It looks again after each
+  fix, after each change of the database and when the app comes to the
+  screen. `src/platform/location.ts` is the only file that knows
+  expo-location.
+- **expo-location's newer API** (`expo-location/next`): a **foreground
+  service** with its notification ("Kiflet is recording your trip"), so
+  Android doesn't stop it with the screen off, and a watch on the position
+  within it. Changing state (moving, parked, saving) changes what the
+  watch asks for, off screen too. The older API,
+  `startLocationUpdatesAsync`, can't: it refuses to start again with a
+  service while the app is off screen, so a truck that parked with the
+  phone locked would not be recorded exactly when it drove on. The newer
+  one is still a beta and may change with an Expo SDK, hence the one file.
+- The recorder only writes positions to SQLite, tagged with the load on
+  the road (or the one assigned), as today. It never calls the network; it
+  only rings the sync's timer (section 3).
+- **Times** are by the phone's clock, as every other time the phone
+  records, since the server puts right what that clock is wrong by. A
+  fix's own time is by the satellites', which is right already, so only
+  its age is taken from it. A fix over a minute old isn't where the truck
+  is, and is dropped.
+- A move the driver makes goes with where the truck was last seen, if that
+  was within 10 minutes and they share their location.
 - **Starts** when a load is assigned or on the road, sharing is on, and
   the app is on screen: Android lets an app with "while using the app"
   permission start a location service only then. In practice that is
@@ -480,7 +507,7 @@ office (the backend's phase 3, by M7).
 | The app is swiped away | the service keeps running on most phones; some makers stop it | the trip notification stays as long as it runs; the next sync reports whether it was running |
 | The maker's battery manager kills the app | recording stops | on the next start the app sees the gap (the last position's age) and shows the battery guidance; the device block reports it |
 | The phone restarts | recording stops | a notification after boot: "Open Kiflet to keep recording your trip" (a config plugin, `plugins/boot-reminder`) |
-| Location turned off in quick settings | no fixes | the trip notification says so; Home shows a banner with a button to turn it on |
+| Location turned off in quick settings | no fixes | the service stays, so that recording goes on by itself once it is on, without opening Kiflet; Home shows a banner with a button to turn it on, and the notification says so, at the next look |
 | Permission lowered in settings | recording can't start | the ready check opens on the next start |
 | Doze | location keeps coming to a foreground service; the network may be held back | positions wait in SQLite; the next sync sends them |
 | Storage nearly full | under 50 MB free, looked at with each sync and when the app is opened | a banner; positions thinned (section 4) |
@@ -793,7 +820,7 @@ app/                       expo-router screens
   index.tsx                Home
   ready.tsx                the ready check
   loads/[id]/index.tsx  …/deliver.tsx  …/signature.tsx  …/report/[to].tsx  …/messages.tsx
-  menu.tsx  messages.tsx  sending.tsx  sms-codes.tsx  change-pin.tsx  storage.tsx  delete-all.tsx  sign-out.tsx
+  menu.tsx  messages.tsx  sending.tsx  recording.tsx  sms-codes.tsx  change-pin.tsx  storage.tsx  delete-all.tsx  sign-out.tsx
   update.tsx               update required
   debug.tsx                the sync engine by hand; not in the store's build
 src/
@@ -803,7 +830,7 @@ src/
   platform/                what the core takes from the phone: the database file, the clock, IDs, the token, files, the battery; when to sync
   session/                 signing in and out, the PIN, whose token it is
   sync/                    engine, request building, applying, backoff, lease, scheduler
-  location/                the task, start and stop, state changes
+  location/                the recorder: whether there is a trip, what to ask of the phone
   media/                   camera, compression, drafts' files
   uploads/                 presigned uploads
   push/                    token registration, handlers, channels

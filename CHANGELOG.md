@@ -112,6 +112,17 @@ What changed in each release, newest first.
   is updated it is gone, without a signal too, and what waited is sent at once
   instead of up to 10 minutes later. The backend asks for no minimum version
   yet (M6).
+- **The trip, recorded in the background** (`docs/migration.md`, M4, steps 1
+  and 2), with the screen off too, which the PWA can't: a position a minute on
+  the road, few when parked or saving battery, by the PWA's rules with their
+  numbers from the config, and none without a load. A notification says so as
+  long as it lasts. Home shows how it goes; a tap says more. Location off, not
+  allowed or allowed only roughly is a banner with **Turn on**. **Share my
+  location** in the menu pauses it, and starting a trip then offers to share
+  again. A move goes with where the truck is. Two weeks without a signal fit
+  on the phone; past that the older positions are thinned to one every five
+  minutes. The sync goes on off screen as well: Android stops an app's timers
+  there, so each position rings those that are due.
 
 ### Changed
 

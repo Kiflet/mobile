@@ -13,7 +13,7 @@ export function openDatabase(): Db {
     file.execSync(`
       PRAGMA journal_mode = WAL;    -- the screens read while the sync writes
       PRAGMA synchronous = FULL;    -- a saved delivery outlives a dead battery
-      PRAGMA busy_timeout = 5000;   -- wait for the location task's runtime
+      PRAGMA busy_timeout = 5000;   -- wait for a background sync's runtime
     `);
     const db = drizzle(file);
     migrate(db);

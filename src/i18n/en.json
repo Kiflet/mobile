@@ -186,6 +186,7 @@
     "message": "Message to the office",
     "now": "Send now",
     "last": "Last sent {{when}}",
+    "positions": "Positions of your trip waiting: {{n}}",
     "never": "Nothing has gone from this phone yet"
   },
   "storage": {
