@@ -23,8 +23,8 @@ words() { node -p "require('./src/i18n/$1.json').${2:-signIn.help}"; }
 see() {
   local expected="$1" name="$2"
   for _ in $(seq 30); do
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-    if adb exec-out cat /sdcard/ui.xml | grep -F "$expected" > /dev/null; then
+    adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true
+    if adb exec-out cat /data/local/tmp/ui.xml | grep -F "$expected" > /dev/null; then
       sleep 1
       adb exec-out screencap -p > "screens/$name.png"
       echo "Seen: $name."
@@ -42,7 +42,7 @@ see() {
 # field has the same words as its label, and comes last: `tap <words> '$'`.
 tap() {
   local bounds x1 y1 x2 y2
-  bounds="$(adb exec-out cat /sdcard/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" | sed -n "${2:-1}p" |
+  bounds="$(adb exec-out cat /data/local/tmp/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" | sed -n "${2:-1}p" |
     grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9\n' ' ')" || {
     echo "There is no \"$1\" to tap."
     exit 1
@@ -154,14 +154,31 @@ see "$(words en changePin.old)" change-pin-day
 follow sign-out
 see "$(words en leave.one)" sign-out-day
 
-# All but 30 MB of the phone is taken.
-free="$(adb shell df -k /data | tr -d '\r' | awk 'NR == 2 { print $4 }')"
-adb shell fallocate -l $(((free - 30000) * 1024)) /data/local/tmp/full
+# Leaves the apps this many KB. What df counts as free, root alone may use.
+fill() {
+  local left
+  left="$(adb shell stat -f -c "'%a %S'" /data | tr -d '\r' | awk '{ print int($1 * $2 / 1024) }')"
+  adb shell fallocate -l $(((left - $1) * 1024)) "/data/local/tmp/full-$1"
+}
+fill 30000
 start no
 see "$(words en home.full)" home-full-day
 tap "$(words en home.freeSpace)"
 see 'package="com.android.settings"' storage-settings
-adb shell rm /data/local/tmp/full
+
+# Nothing left. What is tapped can't be saved, and must not close the app; an
+# app that is started can't open its database, until there is room again.
+start no
+follow loads/load-1
+see "ve arrived" load-before-full
+fill 0
+tap 'I[^ "]*ve arrived'
+see "$(words en toast.full)" not-saved-day
+start no
+see "$(words en phoneFull.title)" phone-full-day
+adb shell rm "/data/local/tmp/full-*"
+tap "[^\"]*$(words en phoneFull.again)"
+see "$(words en home.road)" room-again-day
 
 # As the server's 426 leaves it, for the version installed.
 version="$(adb shell dumpsys package "$app" | tr -d '\r' | sed -n 's/.*versionName=//p')"

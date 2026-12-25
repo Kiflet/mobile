@@ -207,7 +207,8 @@
   "toast": {
     "moved": "{{ref}}: {{status}}",
     "undo": "Undo",
-    "tooLate": "Too late to undo: it was already sent."
+    "tooLate": "Too late to undo: it was already sent.",
+    "full": "Not saved: your phone is full. Free some space, then try again."
   },
   "time": {
     "today": "today {{clock}}",
@@ -247,5 +248,10 @@
     "keep": "Don't delete the old Kiflet first: what hasn't been sent would be lost.",
     "now": "Update",
     "website": "No Google Play? Use our website"
+  },
+  "phoneFull": {
+    "title": "Your phone is full",
+    "help": "Kiflet can't open until there is some space. What you recorded is safe: don't delete Kiflet.",
+    "again": "Try again"
   }
 }

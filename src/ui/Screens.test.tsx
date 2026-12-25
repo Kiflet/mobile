@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { useLocales } from "expo-localization";
 import { screen } from "expo-router/testing-library";
 import { StyleSheet } from "react-native";
@@ -121,6 +122,15 @@ describe("signing in", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(words);
     await tap("Sign in");
     expect(screen.getByText("Abebe")).toBeTruthy();
+  });
+
+  test("a phone too full to note a fault still says there is one", async () => {
+    const { phone, tap, type } = await openSignIn();
+    await type(en.signIn.phone, "0912345601");
+    await type(en.signIn.pin, "2580");
+    phone.db.run(sql`PRAGMA query_only = ON`); // every write fails
+    await tap("Sign in");
+    expect(screen.getByRole("alert")).toHaveTextContent(en.problem.server);
   });
 
   test("the PIN is dots until the driver asks", async () => {

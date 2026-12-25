@@ -63,8 +63,8 @@ export function sendingOf(now: {
 /** What stands in the driver's way, and Home's banner says. */
 export type Warning = "paused" | "full";
 
-/** With less than this free, the phone is almost full (AC-014.6). */
-const ALMOST_FULL_KB = 50 * 1024;
+/** Less than 50 MB is free (AC-014.6). */
+export const isAlmostFull = (freeKb: number) => freeKb < 50 * 1024;
 
 /** The one to show: the most urgent (docs/design.md, section 4). */
 export function warningOf(now: {
@@ -73,6 +73,6 @@ export function warningOf(now: {
   freeKb: number | null;
 }): Warning | null {
   if (now.state.trouble === "paused") return "paused";
-  if (now.freeKb !== null && now.freeKb < ALMOST_FULL_KB) return "full";
+  if (now.freeKb !== null && isAlmostFull(now.freeKb)) return "full";
   return null;
 }

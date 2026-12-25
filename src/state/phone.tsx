@@ -52,6 +52,13 @@ export interface AppPhone extends SessionWork {
   deleteFiles(uris: string[]): void;
 }
 
+/** The phone once its database is open. */
+export interface Opened {
+  phone: AppPhone;
+  /** Syncs now and from then on; returns what stops it. */
+  startSync(): () => void;
+}
+
 const PhoneContext = createContext<AppPhone | null>(null);
 
 export function PhoneProvider(props: { phone: AppPhone; children: ReactNode }) {

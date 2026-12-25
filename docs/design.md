@@ -597,10 +597,10 @@ A move that has waited long enough has **Send it by SMS** under it (section
 
 | Kind | Looks like | Stays | Used for |
 |---|---|---|---|
-| Toast | a line at the bottom | 4 s (5 s with Undo) | "Trip started", "Message saved" |
+| Toast | a line at the bottom | 4 s (5 s with Undo, 8 s for what went wrong) | "Trip started", "Message saved" |
 | Notice | a card on Home with **Dismiss** | until dismissed | refused updates, deliveries held for review |
 | Banner | a card at the top of Home, one at a time | while the cause lasts | paused, location off, storage low |
-| Full screen | replaces the app | until resolved | update required, sign in |
+| Full screen | replaces the app | until resolved | update required, no space at all, sign in |
 
 Each change is also announced to TalkBack (section 15). A save vibrates
 once, a delivery twice, a refusal three short times, when the driver has
@@ -631,6 +631,7 @@ their work is safe if it is, and the one thing to do. The backend's
 | Recording stopped by the phone (battery manager) | on the next start: "Your phone stopped Kiflet from recording at 11:20." and the steps for this phone's maker | Fix it; Not now |
 | The phone restarted during a trip | a notification: "Open Kiflet to keep recording your trip." | Open the app |
 | Storage low: under 50 MB free on the phone | banner: "Your phone is almost full. Kiflet may stop recording your trip." with what Kiflet itself uses, so that nobody deletes it for the space | Free space (Android's storage settings) |
+| No space at all | what is tapped can't be saved: "Not saved: your phone is full. Free some space, then try again.", and the app stays open. Started in that state, Kiflet can't open its database: a full screen, in both languages since the one the driver reads is in there: "Your phone is full. Kiflet can't open until there is some space. What you recorded is safe: don't delete Kiflet." It goes on by itself when the driver comes back with some | Free space; Try again |
 | The phone's clock is wrong | nothing: the server corrects times it receives (audit R2), and the app shows due times and "ago" by the server's clock | |
 | No fix when recording a delivery | "Can't find your location. You can still save." | Save |
 | Camera not allowed | "Kiflet needs the camera to photograph the delivery." | Open settings; save without photos |

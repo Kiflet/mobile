@@ -484,6 +484,7 @@ office (the backend's phase 3, by M7).
 | Permission lowered in settings | recording can't start | the ready check opens on the next start |
 | Doze | location keeps coming to a foreground service; the network may be held back | positions wait in SQLite; the next sync sends them |
 | Storage nearly full | under 50 MB free, looked at with each sync and when the app is opened | a banner; positions thinned (section 4) |
+| Storage full | SQLite can't write, nor open its database | what is tapped says that it wasn't saved; at the start, a page that says what to do, and that opens the app once there is room (`openPhone`, `src/ui/Start.tsx`) |
 
 The backend draws gaps honestly: if the phone was quiet over 20 minutes
 while the truck moved, the trail shows a dashed line with how long
@@ -787,7 +788,7 @@ possible and in the pilot otherwise.
 
 ```
 app/                       expo-router screens
-  _layout.tsx              start-up, and which screens can be open (src/ui/Screens.tsx)
+  _layout.tsx              opens the database (src/ui/Start.tsx), then which screens can be open (src/ui/Screens.tsx)
   language.tsx  sign-in.tsx  forgot-pin.tsx  choose-pin.tsx
   index.tsx                Home
   ready.tsx                the ready check
