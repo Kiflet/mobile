@@ -147,10 +147,13 @@ tap "$(words en storage.delete)"
 see "$(words en wipe.lost)" delete-all-day
 tap "$(words en wipe.yes)"
 see "$(words en signIn.help)" deleted-day
-found="$(adb shell "sqlite3 $database \
-  'SELECT count(*) FROM shipments; SELECT count(*) FROM outbox; SELECT group_concat(kind) FROM diag_log;'" |
-  tr -d '\r' | xargs)"
-if [ "$found" != "0 0 all_deleted" ]; then
+found="$(adb shell "sqlite3 $database" << 'SQL' | tr -d '\r' | tr '\n' ' '
+SELECT count(*) FROM shipments;
+SELECT count(*) FROM outbox;
+SELECT trim(kind || ' ' || ifnull(detail, '')) FROM diag_log;
+SQL
+)"
+if [ "$found" != "0 0 all_deleted " ]; then
   echo "Deleting everything left something, or failed to: \"$found\"."
   exit 1
 fi

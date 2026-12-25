@@ -1,6 +1,6 @@
 import { eq, like, notInArray, sql } from "drizzle-orm";
 
-import { write, type Db } from "./db";
+import { rowOf, write, type Db } from "./db";
 import { note } from "./diag";
 import { dropMeta, getMeta, setMeta } from "./meta";
 import { waitingCount } from "./outbox";
@@ -75,7 +75,7 @@ export function forgetAll(db: Db, now: Date): string[] {
   try {
     // Deleted rows stay in the file until it is written anew.
     db.run(sql`VACUUM`);
-    db.get(sql`PRAGMA wal_checkpoint(TRUNCATE)`);
+    rowOf(db, sql`PRAGMA wal_checkpoint(TRUNCATE)`);
   } catch (error) {
     // A full phone has no room for that. They are gone from the app all the same.
     note(db, now, "vacuum_failed", String(error));

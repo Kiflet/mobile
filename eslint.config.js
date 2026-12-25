@@ -26,6 +26,19 @@ module.exports = defineConfig([
     },
   },
   {
+    files: ["{app,src}/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.property.name='get'][arguments.0.tag.name='sql']",
+          message: "It leaves the statement open on the phone: rowOf (src/data/db.ts).",
+        },
+      ],
+    },
+  },
+  {
     ignores: ["node_modules/*", "android/*", "ios/*", ".expo/*", "dist/*", "coverage/*"],
   },
 ]);

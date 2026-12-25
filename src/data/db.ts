@@ -1,3 +1,4 @@
+import type { SQL } from "drizzle-orm";
 import type { BaseSQLiteDatabase } from "drizzle-orm/sqlite-core";
 
 /**
@@ -15,4 +16,13 @@ export type Db = BaseSQLiteDatabase<"sync", unknown>;
 export function write<T>(db: Db, fn: (tx: Db) => T): T {
   // Drizzle types the callback's result as `T | (never if T is a promise)`.
   return db.transaction((tx) => fn(tx) as never, { behavior: "immediate" }) as T;
+}
+
+/**
+ * The one row a raw query gives. Not with `get`, which lint refuses for raw
+ * SQL: on the phone it takes the row and leaves the statement unfinished, and
+ * SQLite can't rewrite its file (VACUUM) or empty its log while one is open.
+ */
+export function rowOf<T>(db: Db, query: SQL): T {
+  return db.all<T>(query)[0]!;
 }

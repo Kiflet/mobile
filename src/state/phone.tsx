@@ -12,7 +12,7 @@ import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
 import type { Work } from "@/actions/work";
-import type { Db } from "@/data/db";
+import { rowOf, type Db } from "@/data/db";
 import { syncStateOf } from "@/data/meta";
 import { signedInDriver, type SessionWork } from "@/session/session";
 import type { Scheduler } from "@/sync/scheduler";
@@ -59,7 +59,7 @@ export function usePhone(): AppPhone {
 }
 
 /** How many rows were ever changed: another number after every change. */
-const changes = (db: Db) => db.get<{ n: number }>(sql`SELECT total_changes() AS n`).n;
+const changes = (db: Db) => rowOf<{ n: number }>(db, sql`SELECT total_changes() AS n`).n;
 
 /**
  * Reads from the database, and again after every change to it: a load as the
