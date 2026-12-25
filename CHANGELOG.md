@@ -64,6 +64,16 @@ What changed in each release, newest first.
 - **The engine against the real backend** (`npm run conformance`): nightly,
   and on a pull request that changes it, 13 cases against the published image
   of a pinned commit, the conformance gate of `docs/migration.md` among them.
+- **The first screens** (`docs/migration.md`, M3), in English and Amharic, by
+  day and by night. The language, chosen once; signing in, with the number
+  kept when the session was ended elsewhere and what waits to be sent; a
+  forgotten PIN, by a code in a text message; a PIN of the driver's own in
+  place of the office's. Home: the sending pill, the driver and their number
+  plate, what the server refused and what the office wrote until they are
+  read, a paused company with a button that calls the office, the loads on the
+  road on a road sign with the next move and its 5-second Undo, the next
+  loads by urgency, and the week's finished ones. Due times are told by the
+  server's clock. No screen with a load opens unless its driver is signed in.
 
 ### Changed
 

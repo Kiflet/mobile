@@ -241,6 +241,15 @@ exactly the limit, then `more`. M3 and M4 start when it passes.
 
 ## M3: screens
 
+Begun on 2026-12-25, in three parts. The first is built: the language,
+sign-in, a forgotten PIN, choosing a PIN, and Home with its sending pill,
+notices, the office's messages, the paused banner, and the main move with its
+Undo. Then a load, report and messages (Home's rows open nothing until then,
+and a trip can't be started from the app); then the menu, settings, the
+sending sheet, the other banners, the update screen and the ready check. Home
+leaves out the distance to the drop-off until M4's positions, and "Record
+delivery" until M5's screen.
+
 In the order a driver meets them: sign-in and PIN, Home, a load, report,
 messages, menu and settings; then the sending pill and sheet, notices,
 banners, the update screen and the ready check (its GPS rows wait for M4).

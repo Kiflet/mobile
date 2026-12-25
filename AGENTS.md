@@ -22,9 +22,10 @@ Expo, TypeScript, Android first.
 
 ## State
 
-The app opens to a Home with no loads (M1). Under it are the database, the
-driver's actions, sign-in, uploads and the sync engine (M2), which only the
-debug screen uses (`kiflet://debug`); the screens come next (M3). Until it ships, the PWA in Kiflet/backend
+The database, the driver's actions, uploads and the sync engine are built
+(M2), and the first screens on them (M3): the language, sign-in and the PIN,
+and Home. A load's own screen, reports, messages and the menu come next; until
+then the debug screen (`kiflet://debug`) does what they will. Until it ships, the PWA in Kiflet/backend
 is what drivers use, and it is the reference for how each screen must behave, except where
 `docs/design.md` says otherwise. The PWA has been frozen since
 2026-11-19: it gets fixes, and only what the pilot needs.
@@ -64,6 +65,13 @@ npm run conformance      # the sync engine against a running backend (README.md)
   (`test/server.ts`), and one in `test/conformance` when the backend's
   answer matters.
 - Screens read with `useLive` and act with `useWork` (`src/state/phone.tsx`).
+  A new screen goes in `src/ui/Screens.tsx`, under the guard that says who may
+  see it. Its test runs it on a phone in memory (`test/screens.tsx`), where
+  time passes only when the test says so.
+- Forms go through `useForm` and `FormScreen`: a problem is said beside its
+  field, and what was typed is kept.
+- Icons are imported one by one (`lucide-react-native/icons/truck`): the
+  whole set would go into the app.
 - Colours, type and sizes come from `src/ui/theme.ts`, never from a screen.
 
 ## Rules

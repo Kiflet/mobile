@@ -191,7 +191,8 @@ flowchart TB
 - **Pull down** sends and fetches at once (AC-016.7). The list changes by
   itself when a sync brings news (AC-016.6).
 - **Empty:** "No loads yet. When the office gives you one, it appears here."
-  and a **Call the office** button.
+  and a **Call the office** button. Until the first sync after signing in is
+  over, "Getting your loads…" instead: nobody knows yet that there are none.
 
 AC-016.3 asks for filters (all, waiting for pickup, in transit, completed).
 A driver has a handful of loads at a time, so the three sections are those
@@ -613,8 +614,10 @@ in section 5 of the architecture.
 ### Signing in
 
 1. **Language** (first start only): two large buttons, **አማርኛ** and
-   **English**, with the phone's language chosen. It can be changed on
-   every later screen from the menu.
+   **English**, with the phone's language filled in. A tap is the choice:
+   there is nothing to confirm. It can be changed on the sign-in screen,
+   which has the other language's name under its buttons, and later from the
+   menu; it goes with the driver who signs in next, as their setting.
 2. **Sign in:** phone number (the number keypad; `09…`, `07…` and `+251…`
    are all accepted) and PIN (4 to 6 digits, the number keypad, a
    show/hide button). **Forgot PIN?** under them.
@@ -634,6 +637,13 @@ Signing in on this phone signs the driver out on any other phone, as
 today (AC-003.4). The session lasts as long as the server says
 (`expires_at`); when it ends, the PIN is asked again and nothing waiting
 is lost.
+
+**After signing out,** the sign-in screen says what waits. When the session
+was ended for the driver: "Sign in to send 3 updates", with their number
+filled in, so only the PIN is missing. When they signed out themselves, the
+phone may be another driver's next: the screen is the usual one, without
+their number, and a line says that the last driver's updates are safe and go
+when that driver signs in. Neither names a customer.
 
 ### The ready check
 
@@ -825,7 +835,8 @@ and this document differ on what a screen does, this document wins.
   sign, the driver and their plate; on other screens, the way back and the
   title.
 - **The road sign** says where to go: the town, large enough to read from
-  the driver's seat, with its other name above it.
+  the driver's seat, with its other name above it once the API sends one
+  (`docs/architecture.md`, section 17).
 - **The number plate** is how the vehicle is written, laid out as on the
   truck.
 - **The road,** two lanes and a truck, fills Home when there is no load.
