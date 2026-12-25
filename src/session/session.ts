@@ -4,6 +4,7 @@ import { write, type Db } from "@/data/db";
 import { note } from "@/data/diag";
 import { dropMeta, getMeta, setMeta, type Profile } from "@/data/meta";
 import { waitingCount } from "@/data/outbox";
+import { chooseSetting } from "@/data/settings";
 
 /** The driver's token, and whose it is. */
 export interface Token {
@@ -81,6 +82,12 @@ async function begin(work: SessionWork, answer: SignedIn): Promise<string> {
     // How the last session's syncs went says nothing of this one's.
     dropMeta(tx, `sync:${driver.id}`);
     setMeta(tx, "driver", driver.id);
+    dropMeta(tx, "last_driver");
+    const language = getMeta(tx, "language");
+    if (language?.fresh) {
+      chooseSetting(tx, driver.id, "language", language.code, work.now());
+      setMeta(tx, "language", { ...language, fresh: false });
+    }
     note(tx, work.now(), "signed_in");
   });
   return driver.id;
@@ -133,7 +140,7 @@ export async function changePin(work: SessionWork, current: string | null, next:
  */
 export async function signOut(work: SessionWork): Promise<void> {
   const token = await currentToken(work);
-  await endSession(work, token);
+  await endSession(work, token, false);
   if (token) await work.api.signOut(token.token).catch(() => undefined);
 }
 
@@ -149,11 +156,13 @@ export function isSignedOut({ status, code }: ApiError): boolean {
 
 /**
  * Ends the session `token` belonged to, on this phone. A session begun since,
- * while a request of the old one was on its way, is left alone.
+ * while a request of the old one was on its way, is left alone. `ended` is
+ * false when the driver signed out themselves.
  */
 export async function endSession(
   work: Pick<SessionWork, "db" | "tokens" | "now">,
   token: Token | null,
+  ended = true,
 ): Promise<void> {
   const kept = await work.tokens.get();
   if (token && kept && kept.token !== token.token) return;
@@ -162,6 +171,21 @@ export async function endSession(
     const driverId = getMeta(tx, "driver");
     if (!driverId) return;
     dropMeta(tx, "driver");
+    setMeta(tx, "last_driver", { id: driverId, ended });
     note(tx, work.now(), "signed_out", `${waitingCount(tx, driverId)} waiting`);
   });
+}
+
+/**
+ * What the sign-in screen says of the last session: whether it was ended for
+ * the driver, how much of their work waits on the phone, and then their
+ * number, so they only need the PIN.
+ */
+export function lastSession(db: Db) {
+  const last = getMeta(db, "last_driver");
+  return {
+    ended: last?.ended ?? false,
+    waiting: last ? waitingCount(db, last.id) : 0,
+    phone: last?.ended ? (getMeta(db, `profile:${last.id}`)?.phone ?? "") : "",
+  };
 }

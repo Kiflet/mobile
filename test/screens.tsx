@@ -1,0 +1,50 @@
+import { act, fireEvent, screen } from "@testing-library/react-native";
+
+import { createActivity, type AppPhone } from "@/state/phone";
+import { runSync } from "@/sync/engine";
+import { createScheduler } from "@/sync/scheduler";
+
+import type { Phone } from "./phone";
+
+/**
+ * A phone in memory as the screens take it. It syncs only when a screen asks
+ * for it at once; what else asks for a sync is noted in `phone.syncs`. Time
+ * passes when the test says so (renderRouter would have it so anyway).
+ */
+export function forScreens<P extends Phone>(inMemory: P) {
+  jest.useFakeTimers();
+  const listeners = new Set<() => void>();
+  const activity = createActivity();
+  const scheduler = createScheduler(
+    (why) => runSync(inMemory, why).then(() => null),
+    (error) => {
+      throw error;
+    },
+    (syncing) => activity.setState({ syncing }),
+  );
+  const phone = Object.assign(inMemory, {
+    onChange(listener: () => void) {
+      listeners.add(listener);
+      return () => void listeners.delete(listener);
+    },
+    sync: { run: scheduler.run, request: inMemory.requestSync },
+    activity,
+    buzzed: [] as number[],
+    buzz: (times: number) => void phone.buzzed.push(times),
+    dialled: [] as string[],
+    dial: (number: string) => void phone.dialled.push(number),
+  }) satisfies AppPhone;
+
+  /** Lets what was started end, and shows what it changed. */
+  const settle = (start: () => unknown = () => undefined, ms = 50) =>
+    act(async () => {
+      start();
+      await jest.advanceTimersByTimeAsync(ms);
+      for (const listener of listeners) listener();
+    });
+  const tap = (name: string | RegExp) =>
+    settle(() => fireEvent.press(screen.getByRole("button", { name })));
+  const type = (label: string, words: string) =>
+    fireEvent.changeText(screen.getByLabelText(label), words);
+  return { phone, settle, tap, type };
+}

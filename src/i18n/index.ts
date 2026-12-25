@@ -6,6 +6,9 @@ import en from "./en.json";
 
 export type Language = "en" | "am";
 
+/** Each language in its own words, for whoever can't read the other. */
+export const languageNames = { am: "አማርኛ", en: "English" } as const;
+
 export const resources = { en: { translation: en }, am: { translation: am } } as const;
 
 export function asLanguage(code: string | null | undefined): Language {
@@ -13,8 +16,8 @@ export function asLanguage(code: string | null | undefined): Language {
 }
 
 // The language to start in: the first of the phone's languages that the app
-// has, else English. The driver's own choice (docs/design.md, section 10)
-// comes with signing in.
+// has, else English. It is only suggested: the driver chooses, the first time
+// the app starts (docs/design.md, section 10).
 export function preferredLanguage(
   locales: readonly { languageCode: string | null }[],
 ): Language {

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Installs the APK on the running emulator, turns the network off, and opens
-# the app in each language and theme. Fails unless Home's words are on the
-# screen; keeps a picture of each in screens/. Then opens the debug screen and
+# Installs the APK on the running emulator, turns the network off, chooses a
+# language, and shows the sign-in screen in each language and theme. Fails
+# unless its words are there; keeps a picture of each in screens/. The choice
+# must outlive the app being stopped. Then opens the debug screen and
 # tries to sign in, and checks the database the app made. Needs an emulator
 # image that allows `adb root`, one without Google Play.
 #
@@ -12,7 +13,7 @@ apk="$1"
 app="et.kiflet.driver"
 mkdir -p screens
 
-words() { node -p "require('./src/i18n/$1.json').home.empty"; }
+words() { node -p "require('./src/i18n/$1.json').signIn.help"; }
 
 # Waits until the screen has these words, and takes its picture.
 see() {
@@ -45,27 +46,31 @@ tap() {
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
 }
 
-open() {
-  local language="$1" night="$2"
+# Starts the app, by night or not.
+start() {
   adb shell am force-stop "$app"
-  adb shell cmd locale set-app-locales "$app" --user 0 --locales "$language"
-  adb shell cmd uimode night "$night"
+  adb shell cmd uimode night "$1"
   adb logcat -c
   adb shell am start -W -n "$app/.MainActivity"
-  see "$(words "$language")" "$language-night-$night"
 }
 
 adb install "$apk"
 adb shell cmd connectivity airplane-mode enable
-open en no
-open en yes
-open am no
-open am yes
+start no
+see "አማርኛ" language
+tap "English"
+see "$(words en)" en-day
+tap "አማርኛ"
+see "$(words am)" am-day
+start yes
+see "$(words am)" am-night
+tap "English"
+see "$(words en)" en-night
 
 # Signing in without a network goes through all the app takes from the phone
 # (src/platform/phone.ts), and must end in words, not in a crash.
 adb shell am start -W -a android.intent.action.VIEW -d kiflet://debug "$app"
-see "Sign in" debug
+see "Sync, by hand" debug
 tap "Sign in"
 see "the network failed" debug-no-network
 

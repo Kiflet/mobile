@@ -1,4 +1,4 @@
-import { themes, type Colors } from "./theme";
+import { themes, type, type Colors } from "./theme";
 
 // WCAG 2's contrast ratio.
 function luminance(hex: string): number {
@@ -42,6 +42,8 @@ describe.each(["day", "night"] as const)("by %s", (name) => {
       ["late-ink", "late-soft"],
       ["bad-ink", "bad-soft"],
       ["on-bad", "bad"],
+      ["mute", "sunk"],
+      ["white", "plate"],
     ];
     expect(tooFaint(pairs, 4.5)).toEqual([]);
   });
@@ -56,4 +58,13 @@ describe.each(["day", "night"] as const)("by %s", (name) => {
     ];
     expect(tooFaint(pairs, 3)).toEqual([]);
   });
+});
+
+test("a line has room for the tails of its letters", () => {
+  // Barlow's and Barlow Condensed's own numbers, as shares of the size: a line
+  // is 1 above the baseline and 0.2 below, and j goes down to 0.208. Android
+  // takes half of what the line height adds or lacks from the bottom, and draws
+  // nothing below it.
+  const below = ({ leading }: { leading: number }) => 0.2 + (leading - 1.2) / 2;
+  for (const role of Object.values(type)) expect(below(role)).toBeGreaterThan(0.21);
 });

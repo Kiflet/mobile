@@ -1,13 +1,17 @@
 import { sendMessage } from "@/actions/message";
 import { ApiError, NoAnswer } from "@/api/errors";
 import { getMeta } from "@/data/meta";
+import { settingsOf } from "@/data/settings";
 
 import { Driver } from "../../test/driver";
 import { Phone } from "../../test/phone";
+import { chooseLanguage, chosenLanguage } from "./language";
 import {
   changePin,
   currentToken,
   deviceId,
+  endSession,
+  lastSession,
   requestPinReset,
   resetPin,
   signIn,
@@ -115,4 +119,55 @@ test("one driver's work never goes with another's token", async () => {
   // The app died as the second driver signed in, their token kept already.
   phone.tokens.kept = { driverId: "driver-2", token: "token-of-driver-2" };
   expect(await currentToken(phone)).toBeNull();
+});
+
+describe("the language", () => {
+  test("chosen before signing in goes with the driver, and to the server", async () => {
+    expect(chosenLanguage(phone.db, null)).toBeNull();
+    chooseLanguage(phone.db, "am");
+    expect(chosenLanguage(phone.db, null)).toBe("am");
+    const driver = await Driver.signedIn();
+    chooseLanguage(driver.db, "am");
+    await signIn(driver, "0912345601", "2580");
+    await driver.sync();
+    expect(driver.lastSent.settings).toEqual({ language: "am" });
+  });
+
+  test("another driver on the phone reads their own", async () => {
+    chooseLanguage(phone.db, "am");
+    await signIn(phone, "0912345601", "2580");
+    await signOut(phone);
+    phone.server.driverId = "driver-2";
+    await signIn(phone, "0912345602", "2580");
+    expect(settingsOf(phone.db, "driver-2").language).toBe("");
+    // Until the server says theirs, the phone's.
+    expect(chosenLanguage(phone.db, "driver-2")).toBe("am");
+  });
+});
+
+describe("what the sign-in screen says of the last session", () => {
+  test("nothing on a new phone, nor after signing in", async () => {
+    const nothing = { ended: false, waiting: 0, phone: "" };
+    expect(lastSession(phone.db)).toEqual(nothing);
+    await signIn(phone, "0912345601", "2580");
+    expect(lastSession(phone.db)).toEqual(nothing);
+  });
+
+  test("one ended elsewhere: what waits, and whose it is", async () => {
+    const driver = await Driver.signedIn();
+    await driver.receive({ id: "load-1" });
+    sendMessage(driver, "load-1", "At the gate");
+    await endSession(driver, driver.tokens.kept);
+    expect(lastSession(driver.db)).toEqual({
+      ended: true,
+      waiting: 1,
+      phone: "0912345601",
+    });
+  });
+
+  test("one the driver left: not their number, on a phone others may use", async () => {
+    await signIn(phone, "0912345601", "2580");
+    await signOut(phone);
+    expect(lastSession(phone.db)).toEqual({ ended: false, waiting: 0, phone: "" });
+  });
 });

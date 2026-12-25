@@ -19,6 +19,21 @@ export const defaultSettings: Settings = {
   shareLocation: true,
 };
 
+/** Keeps a choice the driver just made. It goes to the server with the next sync. */
+export function chooseSetting<K extends keyof Settings>(
+  db: Db,
+  driverId: string,
+  key: K,
+  value: Settings[K],
+  now: Date,
+): void {
+  const change = { value, changedAt: now, confirmed: false };
+  db.insert(settings)
+    .values({ driverId, key, ...change })
+    .onConflictDoUpdate({ target: [settings.driverId, settings.key], set: change })
+    .run();
+}
+
 export function settingsOf(db: Db, driverId: string): Settings {
   const rows = db.select().from(settings).where(eq(settings.driverId, driverId)).all();
   return {

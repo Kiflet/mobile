@@ -1,5 +1,4 @@
-import { settings } from "@/data/schema";
-import type { Settings } from "@/data/settings";
+import { chooseSetting, type Settings } from "@/data/settings";
 
 import { SYNC_SOON_MS, type Work } from "./work";
 
@@ -12,11 +11,6 @@ export function changeSetting<K extends keyof Settings>(
   key: K,
   value: Settings[K],
 ): void {
-  const change = { value, changedAt: work.now(), confirmed: false };
-  work.db
-    .insert(settings)
-    .values({ driverId: work.driverId, key, ...change })
-    .onConflictDoUpdate({ target: [settings.driverId, settings.key], set: change })
-    .run();
+  chooseSetting(work.db, work.driverId, key, value, work.now());
   work.requestSync(SYNC_SOON_MS);
 }

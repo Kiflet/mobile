@@ -64,18 +64,40 @@ const night: Colors = {
 
 export const themes = { day, night };
 
+type Look = {
+  text: keyof Colors;
+  background?: keyof Colors;
+  border?: keyof Colors;
+  dashed?: boolean;
+  struck?: boolean;
+};
+
+// @kiflet/tokens' `status`: how a load's status looks, always with its word and
+// its icon. One this version doesn't know has its word alone.
+export const statusLooks: Readonly<Record<string, Look>> = {
+  pending: { text: "ink", border: "edge", dashed: true },
+  assigned: { text: "ink", border: "edge" },
+  in_transit: { background: "green", text: "on-green" },
+  delayed: { background: "late", text: "on-late" },
+  issue: { background: "bad", text: "on-bad" },
+  arrived: { text: "green", border: "green" },
+  delivered: { background: "green-soft", text: "green-deep" },
+  cancelled: { background: "sunk", text: "mute", struck: true },
+};
+
 // docs/design.md, section 14. Sizes are in sp: they follow Android's font
 // size setting. Barlow Condensed is narrow, so it can be larger than the words
 // around it and still fit. The line height is a share of the size, larger for
-// Ethiopic, whose letters are taller.
+// Ethiopic, whose letters are taller. Below 1.25, Android cuts the tails off
+// g and y (theme.test.ts).
 const sign = { fontFamily: "Barlow Condensed", fontWeight: "600" } as const;
 const words = { fontFamily: "Barlow", fontWeight: "400" } as const;
 
 export const type = {
-  place: { ...sign, fontSize: 48, leading: 1.05 },
-  title: { ...sign, fontSize: 36, leading: 1.1 },
-  heading: { ...sign, fontSize: 24, leading: 1.2 },
-  button: { ...sign, fontSize: 26, leading: 1.2 },
+  place: { ...sign, fontSize: 48, leading: 1.25 },
+  title: { ...sign, fontSize: 36, leading: 1.25 },
+  heading: { ...sign, fontSize: 24, leading: 1.25 },
+  button: { ...sign, fontSize: 26, leading: 1.25 },
   body: { ...words, fontSize: 18, leading: 1.4 },
   secondary: { ...words, fontSize: 16, leading: 1.4 },
 } as const;
