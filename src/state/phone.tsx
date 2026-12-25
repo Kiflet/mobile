@@ -1,16 +1,33 @@
 import { sql } from "drizzle-orm";
 import { createContext, use, useSyncExternalStore, useMemo, type ReactNode } from "react";
+import { useStore } from "zustand";
+import { createStore, type StoreApi } from "zustand/vanilla";
 
 import type { Work } from "@/actions/work";
 import type { Db } from "@/data/db";
 import { signedInDriver, type SessionWork } from "@/session/session";
 import type { Scheduler } from "@/sync/scheduler";
 
+/** What the screens show that isn't in SQLite, being true only now. */
+export interface Activity {
+  /** The phone has a network, whatever it is worth. */
+  connected: boolean;
+  syncing: boolean;
+}
+
+export const createActivity = () =>
+  createStore<Activity>(() => ({ connected: true, syncing: false }));
+
 /** What the screens need of the phone (src/platform/phone.ts). */
 export interface AppPhone extends SessionWork {
   /** Calls the listener after the database has changed. */
   onChange(listener: () => void): () => void;
   sync: Scheduler;
+  activity: StoreApi<Activity>;
+  /** Vibrates this many times, if the driver wants vibration at all. */
+  buzz(times: number): void;
+  /** Opens the phone's dialler with the number; the driver makes the call. */
+  dial(number: string): void;
 }
 
 const PhoneContext = createContext<AppPhone | null>(null);
@@ -37,6 +54,8 @@ export function useLive<T>(read: (db: Db) => T): T {
   useSyncExternalStore(onChange, () => changes(db));
   return read(db);
 }
+
+export const useActivity = (): Activity => useStore(usePhone().activity);
 
 /** What the signed-in driver's actions need; null when nobody is signed in. */
 export function useWork(): Work | null {

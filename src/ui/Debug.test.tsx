@@ -1,33 +1,17 @@
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { fireEvent, render, screen } from "@testing-library/react-native";
 import { I18nextProvider } from "react-i18next";
 
 import { startI18n } from "@/i18n";
-import { PhoneProvider, type AppPhone } from "@/state/phone";
-import { runSync } from "@/sync/engine";
-import { createScheduler } from "@/sync/scheduler";
+import { PhoneProvider } from "@/state/phone";
 
 import { Phone } from "../../test/phone";
+import { forScreens } from "../../test/screens";
 import { aLoad } from "../../test/server";
 import { Debug } from "./Debug";
 
 /** The debug screen on a phone in memory. */
 async function open() {
-  const inMemory = new Phone();
-  const listeners = new Set<() => void>();
-  const scheduler = createScheduler(
-    (why) => runSync(inMemory, why).then(() => null),
-    (error) => {
-      throw error;
-    },
-  );
-  const phone: AppPhone = Object.assign(inMemory, {
-    onChange(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
-    },
-    // The test sends when it says so.
-    sync: { run: scheduler.run, request: () => undefined },
-  });
+  const { phone, tap } = forScreens(new Phone());
   await render(
     <I18nextProvider i18n={startI18n("en")}>
       <PhoneProvider phone={phone}>
@@ -35,13 +19,7 @@ async function open() {
       </PhoneProvider>
     </I18nextProvider>,
   );
-  const tap = (name: string) =>
-    act(async () => {
-      fireEvent.press(screen.getByRole("button", { name }));
-      await new Promise((resolve) => setTimeout(resolve, 50));
-      for (const listener of listeners) listener();
-    });
-  return { phone: inMemory, tap };
+  return { phone, tap };
 }
 
 test("sign in, see the loads, move one without a signal, and send it", async () => {

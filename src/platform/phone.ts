@@ -4,14 +4,15 @@ import Constants from "expo-constants";
 import { randomUUID } from "expo-crypto";
 import { File } from "expo-file-system";
 import { getLocales } from "expo-localization";
-import { AppState, Platform, Vibration } from "react-native";
+import { AppState, Linking, Platform, Vibration } from "react-native";
 
 import { createApi } from "@/api/client";
 import { countBytes, note } from "@/data/diag";
 import { settingsOf } from "@/data/settings";
 import { preferredLanguage } from "@/i18n";
+import { chosenLanguage } from "@/session/language";
 import { signedInDriver } from "@/session/session";
-import type { AppPhone } from "@/state/phone";
+import { createActivity, type AppPhone } from "@/state/phone";
 import { fetchConfig, runSync, type SyncWork } from "@/sync/engine";
 import { createScheduler } from "@/sync/scheduler";
 
@@ -21,7 +22,12 @@ import { tokens } from "./tokens";
 const app = Constants.expoConfig;
 const appVersion = app?.version ?? "";
 const now = () => new Date();
-const settings = () => settingsOf(db, signedInDriver(db) ?? "");
+
+/** This many short times, a moment apart. */
+function buzz(times: number) {
+  if (!settingsOf(db, signedInDriver(db) ?? "").vibrate) return;
+  Vibration.vibrate(Array.from({ length: times }, () => [80, 120]).flat());
+}
 
 const api = createApi({
   baseUrl: `${app?.extra?.apiUrl}/api/v1`,
@@ -31,7 +37,8 @@ const api = createApi({
     build: String(app?.android?.versionCode ?? ""),
     platform: Platform.OS,
   },
-  language: () => settings().language || preferredLanguage(getLocales()),
+  language: () =>
+    chosenLanguage(db, signedInDriver(db)) ?? preferredLanguage(getLocales()),
   onBytes: (up, down) => countBytes(db, now(), up, down),
 });
 
@@ -60,10 +67,10 @@ const work: SyncWork = {
       if (file.exists) file.delete();
     }
   },
-  onMessages() {
-    if (settings().vibrate) Vibration.vibrate([0, 120, 80, 120]);
-  },
+  onMessages: () => buzz(2),
 };
+
+const activity = createActivity();
 
 /** The phone the app runs on, for the screens. */
 export const phone: AppPhone = {
@@ -72,7 +79,11 @@ export const phone: AppPhone = {
   sync: createScheduler(
     (why) => runSync(work, why),
     (error) => note(db, now(), "sync_broke", String(error)),
+    (syncing) => activity.setState({ syncing }),
   ),
+  activity,
+  buzz,
+  dial: (number) => void Linking.openURL(`tel:${number}`).catch(() => undefined),
 };
 
 /**
@@ -83,10 +94,9 @@ export function startSync(): () => void {
   // NetInfo would otherwise ask a server of Google's, again and again, whether
   // the internet can be reached. Whether Kiflet can is what the sync finds out.
   NetInfo.configure({ reachabilityShouldRun: () => false });
-  let connected = true;
   const network = NetInfo.addEventListener((state) => {
-    const back = !connected && state.isConnected === true;
-    connected = state.isConnected !== false;
+    const back = !activity.getState().connected && state.isConnected === true;
+    activity.setState({ connected: state.isConnected !== false });
     if (back) void phone.sync.run("woken");
   });
   const screen = AppState.addEventListener("change", (state) => {

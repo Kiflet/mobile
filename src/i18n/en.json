@@ -1,6 +1,111 @@
 {
+  "back": "Back",
+  "signOut": "Sign out",
+  "signIn": {
+    "title": "Sign in",
+    "help": "Use the number your company has for you, and the PIN from the text.",
+    "phone": "Phone number",
+    "pin": "PIN",
+    "show": "Show",
+    "hide": "Hide",
+    "forgot": "Forgot your PIN?",
+    "wrong": "The phone number or the PIN is wrong.",
+    "badPhone": "Write a phone number like 0912 345 601.",
+    "ended": "You were signed out",
+    "endedHelp": "Sign in again with your PIN.",
+    "waitingOne": "Sign in to send 1 update",
+    "waitingMany": "Sign in to send {{n}} updates",
+    "waitingHelp": "You were signed out. What you recorded is safe on this phone and goes when you sign in.",
+    "left": "The last driver here has updates that haven't gone yet. They are safe, and go when that driver signs in."
+  },
+  "forgot": {
+    "title": "Forgot your PIN?",
+    "help": "We text you a code, and you choose a new PIN.",
+    "send": "Send me a code",
+    "sent": "If {{phone}} is a driver's number, a code is on its way.",
+    "code": "The code from the text",
+    "codeWrong": "That code is wrong or too old. Ask for another.",
+    "another": "Send another code"
+  },
+  "pin": {
+    "title": "Choose your PIN",
+    "help": "4 to 6 numbers only you know.",
+    "new": "New PIN",
+    "again": "The same again",
+    "differ": "The two aren't the same yet.",
+    "short": "A PIN has 4 to 6 numbers.",
+    "easy": "Choose another: not the PIN you have now, nor one as easy as 1234.",
+    "save": "Save it"
+  },
+  "problem": {
+    "offline": "No connection. Try again when there is a signal.",
+    "server": "Kiflet can't answer right now. Try again in a moment.",
+    "busy": "Too many tries. Wait a minute, then try again."
+  },
+  "sending": {
+    "sent": "All sent",
+    "sending": "Sending…",
+    "waiting": "{{n}} waiting",
+    "noSignal": "No signal",
+    "weak": "Weak signal",
+    "server": "Can't reach Kiflet",
+    "paused": "Paused",
+    "update": "Update Kiflet"
+  },
   "home": {
     "empty": "No loads yet.",
-    "emptyHelp": "When the office gives you one, it appears here."
+    "emptyHelp": "When the office gives you one, it appears here.",
+    "fetching": "Getting your loads…",
+    "fetchingHelp": "They appear here as soon as the phone has a signal.",
+    "road": "On the road",
+    "next": "Next",
+    "done": "Done this week, {{n}}",
+    "to": "To {{town}}",
+    "due": "Due {{when}}",
+    "wasDue": "Was due {{when}}",
+    "toSend": "Waiting to send",
+    "plate": "Plate {{number}}",
+    "call": "Call the office",
+    "fromOffice": "From the office",
+    "cancelled": "The office cancelled this load.",
+    "reopened": "The office reopened this load.",
+    "notApplied": "{{ref}}: not applied",
+    "gotIt": "OK, got it",
+    "paused": "Your company's Kiflet account is paused. What you record is kept on this phone, and goes when the account is back."
+  },
+  "toast": {
+    "moved": "{{ref}}: {{status}}",
+    "undo": "Undo",
+    "tooLate": "Too late to undo: it was already sent."
+  },
+  "time": {
+    "today": "today {{clock}}",
+    "tomorrow": "tomorrow {{clock}}",
+    "yesterday": "yesterday {{clock}}",
+    "weekday": "{{weekday}} {{clock}}",
+    "date": "{{weekday}} {{date}} {{month}}"
+  },
+  "weekday": {
+    "sun": "Sun",
+    "mon": "Mon",
+    "tue": "Tue",
+    "wed": "Wed",
+    "thu": "Thu",
+    "fri": "Fri",
+    "sat": "Sat"
+  },
+  "month": {
+    "jan": "Jan",
+    "feb": "Feb",
+    "mar": "Mar",
+    "apr": "Apr",
+    "may": "May",
+    "jun": "Jun",
+    "jul": "Jul",
+    "aug": "Aug",
+    "sep": "Sep",
+    "oct": "Oct",
+    "nov": "Nov",
+    "dec": "Dec"
   }
 }

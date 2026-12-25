@@ -42,6 +42,8 @@ describe.each(["day", "night"] as const)("by %s", (name) => {
       ["late-ink", "late-soft"],
       ["bad-ink", "bad-soft"],
       ["on-bad", "bad"],
+      ["mute", "sunk"],
+      ["white", "plate"],
     ];
     expect(tooFaint(pairs, 4.5)).toEqual([]);
   });

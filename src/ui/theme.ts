@@ -64,6 +64,27 @@ const night: Colors = {
 
 export const themes = { day, night };
 
+type Look = {
+  text: keyof Colors;
+  background?: keyof Colors;
+  border?: keyof Colors;
+  dashed?: boolean;
+  struck?: boolean;
+};
+
+// @kiflet/tokens' `status`: how a load's status looks, always with its word and
+// its icon. One this version doesn't know has its word alone.
+export const statusLooks: Readonly<Record<string, Look>> = {
+  pending: { text: "ink", border: "edge", dashed: true },
+  assigned: { text: "ink", border: "edge" },
+  in_transit: { background: "green", text: "on-green" },
+  delayed: { background: "late", text: "on-late" },
+  issue: { background: "bad", text: "on-bad" },
+  arrived: { text: "green", border: "green" },
+  delivered: { background: "green-soft", text: "green-deep" },
+  cancelled: { background: "sunk", text: "mute", struck: true },
+};
+
 // docs/design.md, section 14. Sizes are in sp: they follow Android's font
 // size setting. Barlow Condensed is narrow, so it can be larger than the words
 // around it and still fit. The line height is a share of the size, larger for
