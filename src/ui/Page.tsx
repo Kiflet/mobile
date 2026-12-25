@@ -141,7 +141,12 @@ function Foot({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  bar: { flexDirection: "row", alignItems: "center", padding: size.grid },
+  bar: {
+    flexDirection: "row",
+    alignItems: "center",
+    padding: size.grid,
+    paddingRight: 14,
+  },
   back: {
     width: size.row,
     height: size.row,

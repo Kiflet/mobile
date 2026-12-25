@@ -37,6 +37,9 @@ export function dayOf(at: Date, now: Date): Day {
   return { kind: "date", weekday, date: local.getUTCDate(), month };
 }
 
+/** "2026-11-20": the day it is in Ethiopia. */
+export const dateOf = (at: Date) => there(at).toISOString().slice(0, 10);
+
 /** "16:00": 24 hours, in both languages (docs/design.md, section 13). */
 export function clockOf(at: Date): string {
   return there(at).toISOString().slice(11, 16);

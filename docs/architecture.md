@@ -616,9 +616,13 @@ release.
   hidden. Their unsent items and delivery drafts stay, hidden, and are
   sent when the same driver signs in again. A different driver signing in
   gets an empty app; the first driver's unsent items are kept 30 days,
-  then deleted, and the deletion is logged. **Delete everything on this
+  then deleted, and the deletion is logged. The days are counted by the
+  server's clock, from the other driver's first sync: a phone's own may be
+  years off after a flat battery. **Delete everything on this
   phone** (menu, storage) removes them sooner, after a second confirmation
-  that says how many deliveries would be lost.
+  that says how many deliveries would be lost. The database's file is then
+  written anew (`VACUUM`), since deleted rows stay in it, and a sync that was
+  running stops without saving its answer.
 - **Customers' names and phone numbers** are in SQLite only: not in logs,
   crash reports, diagnostics, or notifications on the lock screen.
 - **No cloud backup:** `android:allowBackup` is off, so the database
@@ -785,7 +789,7 @@ app/                       expo-router screens
   index.tsx                Home
   ready.tsx                the ready check
   loads/[id]/index.tsx  …/deliver.tsx  …/signature.tsx  …/report/[to].tsx  …/messages.tsx
-  messages.tsx  menu/…
+  menu.tsx  messages.tsx  sending.tsx  sms-codes.tsx  change-pin.tsx  storage.tsx  delete-all.tsx  sign-out.tsx
   update.tsx               update required
   debug.tsx                the sync engine by hand; not in the store's build
 src/

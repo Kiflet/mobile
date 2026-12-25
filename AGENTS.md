@@ -24,10 +24,11 @@ Expo, TypeScript, Android first.
 
 The database, the driver's actions, uploads and the sync engine are built
 (M2), and the first screens on them (M3): the language, sign-in and the PIN,
-Home, a load, reports and messages. The menu, the settings and the sending
-sheet come next; until then the debug screen (`kiflet://debug`) signs out. Until it ships, the PWA in Kiflet/backend
-is what drivers use, and it is the reference for how each screen must behave, except where
-`docs/design.md` says otherwise. The PWA has been frozen since
+Home, a load, reports, messages, the menu with its settings, and the sending
+sheet. The other banners, the update screen and **Send it by SMS** come next.
+Until it ships, the PWA in Kiflet/backend is what drivers use, and it is the
+reference for how each screen must behave, except where `docs/design.md` says
+otherwise. The PWA has been frozen since
 2026-11-19: it gets fixes, and only what the pilot needs.
 
 ## Working on it

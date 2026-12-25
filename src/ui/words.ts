@@ -31,6 +31,13 @@ export function dueWords(t: T, eta: Date | null, now: Date) {
   return { words: t(late ? "home.wasDue" : "home.due", { when }), late };
 }
 
+/** "340 KB", "1.2 MB". */
+export function sizeWords(t: T, bytes: number): string {
+  const mb = bytes / 1_000_000;
+  if (mb < 1) return t("storage.kb", { n: String(Math.round(bytes / 1000)) });
+  return t("storage.mb", { n: mb < 10 ? mb.toFixed(1) : String(Math.round(mb)) });
+}
+
 /** What the office wrote. What it did to a load is said in our words. */
 export function messageWords(t: T, message: Pick<Message, "kind" | "note" | "body">) {
   const { kind, note, body } = message;

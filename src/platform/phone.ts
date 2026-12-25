@@ -54,7 +54,7 @@ const api = createApi({
   onBytes: (up, down) => countBytes(db, now(), up, down),
 });
 
-const work: SyncWork = {
+const work = {
   db,
   api,
   tokens,
@@ -80,7 +80,7 @@ const work: SyncWork = {
     }
   },
   onMessages: () => buzz(2),
-};
+} satisfies SyncWork;
 
 const activity = createActivity();
 
@@ -97,6 +97,7 @@ export const phone: AppPhone = {
   buzz,
   dial: (number) => void open([`tel:${number}`]),
   open: (links) => void open(links),
+  storageKb,
 };
 
 /**

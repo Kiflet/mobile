@@ -3,7 +3,7 @@ import { and, desc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { Db } from "./db";
 import { syncStateOf } from "./meta";
 import { waitingFor } from "./outbox";
-import { messages } from "./schema";
+import { messages, shipments } from "./schema";
 
 export type Message = typeof messages.$inferSelect;
 
@@ -60,4 +60,46 @@ export function conversationOf(db: Db, driverId: string, shipmentId: string) {
         : message,
     )
     .sort((a, b) => a.at.getTime() - b.at.getTime());
+}
+
+/** A load's messages, or one that can't be opened with its load, as a line of the list. */
+export interface Talk {
+  /** The newest that is new, or the newest of all. */
+  message: Pick<Message, "id" | "from" | "kind" | "note" | "body" | "at">;
+  /** The load whose messages it opens; null when that load isn't on the phone. */
+  shipmentId: string | null;
+  /** Empty for what the office wrote to every driver. */
+  ref: string;
+  isNew: boolean;
+}
+
+/** Everything written, newest first: a line for each load. */
+export function talksOf(db: Db, driverId: string): Talk[] {
+  const loads = db
+    .select({ id: shipments.id, ref: shipments.ref })
+    .from(shipments)
+    .where(and(eq(shipments.driverId, driverId), isNull(shipments.removedReason)))
+    .all();
+  const talks = loads.flatMap(({ id, ref }): Talk[] => {
+    const all = conversationOf(db, driverId, id);
+    const unread = all.findLast((message) => message.isNew);
+    const message = unread ?? all.at(-1);
+    return message ? [{ message, shipmentId: id, ref, isNew: !!unread }] : [];
+  });
+  const open = new Set(loads.map(({ id }) => id));
+  const alone = db
+    .select()
+    .from(messages)
+    .where(and(eq(messages.driverId, driverId), isNotNull(messages.from)))
+    .all()
+    .filter(({ shipmentId }) => !shipmentId || !open.has(shipmentId))
+    .map((message) => ({
+      message,
+      shipmentId: null,
+      ref: message.trackingNumber?.split("-").at(-1) ?? "",
+      isNew: message.seenAt === null,
+    }));
+  return [...talks, ...alone].sort(
+    (a, b) => b.message.at.getTime() - a.message.at.getTime(),
+  );
 }

@@ -6,14 +6,14 @@ import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/better-sqlite3";
 import { generateSQLiteDrizzleJson, generateSQLiteMigration } from "drizzle-kit/api";
 
-import type { Db } from "./db";
+import { rowOf, type Db } from "./db";
 import { migrate } from "./migrate";
 import { migrations } from "./migrations";
 import * as schema from "./schema";
 
 const open = (): Db => drizzle(new Database(":memory:"));
 const version = (db: Db) =>
-  db.get<{ user_version: number }>(sql`PRAGMA user_version`).user_version;
+  rowOf<{ user_version: number }>(db, sql`PRAGMA user_version`).user_version;
 const tables = (db: Db) =>
   db.all(sql`SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL ORDER BY name`);
 

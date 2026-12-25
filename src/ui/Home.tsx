@@ -17,9 +17,10 @@ import { useActivity, useLive, usePhone, useServerTime, useWork } from "@/state/
 
 import { AppText } from "./AppText";
 import { HomeBar } from "./HomeBar";
-import { DoneList, NextRow, RoadCard, Rows } from "./HomeLoads";
+import { DoneList, NextRow, RoadCard } from "./HomeLoads";
 import { CallOffice, MessageCard, NoticeCard, PausedBanner } from "./News";
 import { Road } from "./Road";
+import { Rows } from "./Rows";
 import { SendingPill } from "./SendingPill";
 import { size, useTheme } from "./theme";
 import { useMoves } from "./useMoves";
@@ -72,10 +73,15 @@ function HomeOf({ work }: { work: Work }) {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.ground }]}>
-      <HomeBar name={profile?.name ?? ""} vehicle={profile?.vehicle ?? ""}>
+      <HomeBar
+        name={profile?.name ?? ""}
+        vehicle={profile?.vehicle ?? ""}
+        onMenu={() => router.navigate("/menu")}
+      >
         <SendingPill
           sending={sendingOf({ waiting, state, ...activity })}
           waiting={waiting}
+          onPress={() => router.navigate("/sending")}
         />
       </HomeBar>
       <SafeAreaView edges={["bottom", "left", "right"]} style={styles.screen}>

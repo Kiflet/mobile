@@ -7,12 +7,13 @@ CREATE TEMP TABLE t AS SELECT CAST(strftime('%s', 'now') AS INTEGER) * 1000 AS n
 
 INSERT OR REPLACE INTO meta (key, value)
 SELECT 'driver', '"driver-1"'
-UNION ALL SELECT 'profile:driver-1', '{"id":"driver-1","name":"Abel Tadesse","phone":"0912345601","company":"Awash Freight","vehicle":"3-AA-47210","must_change_pin":false,"sms_number":"","office_phone":"0116000000","settings":{"language":"","battery_saver":false,"vibrate":true}}'
+UNION ALL SELECT 'profile:driver-1', '{"id":"driver-1","name":"Abel Tadesse","phone":"0912345601","company":"Awash Freight","vehicle":"3-AA-47210","must_change_pin":false,"sms_number":"6060","office_phone":"0116000000","settings":{"language":"","battery_saver":false,"vibrate":true}}'
 UNION ALL SELECT 'sync:driver-1', json_object('trouble', 'busy', 'retryAt', now + 840000, 'lastSyncAt', now, 'clockOffset', 0) FROM t
 UNION ALL SELECT 'config', '{"etag":null,"config":{
   "moves":{
     "assigned":[{"to":"in_transit","move":"in_transit"}],
     "in_transit":[{"to":"arrived","move":"arrived"},{"to":"delayed","move":"delayed"},{"to":"issue","move":"issue"}]},
+  "sms_commands":{"in_transit":"ET {ref} 1","delayed":"ET {ref} 2","arrived":"ET {ref} 3","issue":"ET {ref} 5"},
   "delay_reasons":[{"code":"road_conditions","label":"Road conditions"},{"code":"weather","label":"Weather"},{"code":"other","label":"Other"}],
   "labels":{
     "en":{

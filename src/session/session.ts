@@ -2,9 +2,12 @@ import type { Api, SignedIn } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { write, type Db } from "@/data/db";
 import { note } from "@/data/diag";
+import { forgetAll } from "@/data/forget";
 import { dropMeta, getMeta, setMeta, type Profile } from "@/data/meta";
 import { waitingCount } from "@/data/outbox";
 import { chooseSetting } from "@/data/settings";
+
+import { keepLanguage } from "./language";
 
 /** The driver's token, and whose it is. */
 export interface Token {
@@ -81,6 +84,7 @@ async function begin(work: SessionWork, answer: SignedIn): Promise<string> {
     });
     // How the last session's syncs went says nothing of this one's.
     dropMeta(tx, `sync:${driver.id}`);
+    dropMeta(tx, `left:${driver.id}`);
     setMeta(tx, "driver", driver.id);
     dropMeta(tx, "last_driver");
     const language = getMeta(tx, "language");
@@ -145,6 +149,21 @@ export async function signOut(work: SessionWork): Promise<void> {
 }
 
 /**
+ * Deletes everything on this phone, every driver's, and signs out. What wasn't
+ * sent is lost: the driver has been told how much that is.
+ */
+export async function deleteEverything(
+  work: SessionWork & { deleteFiles(uris: string[]): void },
+): Promise<void> {
+  const token = await currentToken(work);
+  await work.tokens.clear();
+  const driverId = signedInDriver(work.db);
+  if (driverId) keepLanguage(work.db, driverId);
+  work.deleteFiles(forgetAll(work.db, work.now()));
+  if (token) await work.api.signOut(token.token).catch(() => undefined);
+}
+
+/**
  * Whether the server's answer means this phone's session is over: ended from
  * elsewhere, or the driver deactivated. Only when Kiflet itself says so, with
  * its code: a captive portal's 401 must not sign a driver out.
@@ -172,6 +191,7 @@ export async function endSession(
     if (!driverId) return;
     dropMeta(tx, "driver");
     setMeta(tx, "last_driver", { id: driverId, ended });
+    keepLanguage(tx, driverId);
     note(tx, work.now(), "signed_out", `${waitingCount(tx, driverId)} waiting`);
   });
 }

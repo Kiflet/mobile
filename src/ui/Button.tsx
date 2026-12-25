@@ -12,11 +12,12 @@ type Look = {
 };
 
 // The main button is the one thing the screen is for: there is one at most.
-// `quiet` is only words.
+// `quiet` is only words. `danger` loses something for good.
 const looks = {
   main: { background: "green", words: "on-green" },
   plain: { background: "surface", border: "edge", words: "ink" },
   quiet: { words: "green" },
+  danger: { background: "surface", border: "bad", words: "bad-ink" },
 } as const satisfies Record<string, Look>;
 
 type Props = {
