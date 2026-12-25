@@ -88,15 +88,16 @@ export const statusLooks: Readonly<Record<string, Look>> = {
 // docs/design.md, section 14. Sizes are in sp: they follow Android's font
 // size setting. Barlow Condensed is narrow, so it can be larger than the words
 // around it and still fit. The line height is a share of the size, larger for
-// Ethiopic, whose letters are taller.
+// Ethiopic, whose letters are taller. Below 1.25, Android cuts the tails off
+// g and y (theme.test.ts).
 const sign = { fontFamily: "Barlow Condensed", fontWeight: "600" } as const;
 const words = { fontFamily: "Barlow", fontWeight: "400" } as const;
 
 export const type = {
-  place: { ...sign, fontSize: 48, leading: 1.05 },
-  title: { ...sign, fontSize: 36, leading: 1.1 },
-  heading: { ...sign, fontSize: 24, leading: 1.2 },
-  button: { ...sign, fontSize: 26, leading: 1.2 },
+  place: { ...sign, fontSize: 48, leading: 1.25 },
+  title: { ...sign, fontSize: 36, leading: 1.25 },
+  heading: { ...sign, fontSize: 24, leading: 1.25 },
+  button: { ...sign, fontSize: 26, leading: 1.25 },
   body: { ...words, fontSize: 18, leading: 1.4 },
   secondary: { ...words, fontSize: 16, leading: 1.4 },
 } as const;

@@ -74,6 +74,8 @@ What changed in each release, newest first.
   road on a road sign with the next move and its 5-second Undo, the next
   loads by urgency, and the week's finished ones. Due times are told by the
   server's clock. No screen with a load opens unless its driver is signed in.
+  Lines are a little taller, since Android cut the tails off g and y in the
+  condensed titles.
 
 ### Changed
 
