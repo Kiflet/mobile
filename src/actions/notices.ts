@@ -1,6 +1,6 @@
 import { and, eq } from "drizzle-orm";
 
-import { notices } from "@/data/schema";
+import { messages, notices } from "@/data/schema";
 
 import type { Work } from "./work";
 
@@ -9,5 +9,14 @@ export function dismiss(work: Work, id: string): void {
   work.db
     .delete(notices)
     .where(and(eq(notices.id, id), eq(notices.driverId, work.driverId)))
+    .run();
+}
+
+/** The driver has read a message from the office. */
+export function markSeen(work: Work, id: string): void {
+  work.db
+    .update(messages)
+    .set({ seenAt: work.now() })
+    .where(and(eq(messages.id, id), eq(messages.driverId, work.driverId)))
     .run();
 }

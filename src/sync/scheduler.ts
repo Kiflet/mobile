@@ -17,6 +17,7 @@ const BROKEN_MS = 5 * 60_000;
 export function createScheduler(
   sync: (why: Why) => Promise<Next>,
   onError: (error: unknown) => void,
+  onRunning: (running: boolean) => void = () => undefined,
 ): Scheduler {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let dueAt = Infinity;
@@ -42,6 +43,7 @@ export function createScheduler(
       return;
     }
     again = false;
+    onRunning(true);
     running = sync(why)
       .catch((error: unknown) => {
         onError(error);
@@ -49,6 +51,7 @@ export function createScheduler(
       })
       .then((next) => {
         running = null;
+        onRunning(false);
         if (next !== null) request(again ? 0 : next);
       });
     await running;

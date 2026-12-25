@@ -53,11 +53,20 @@ export const newSyncState: SyncState = {
   clockOffset: 0,
 };
 
+/** The language chosen on this phone; `fresh` until a driver signs in. */
+export interface ChosenLanguage {
+  code: "en" | "am";
+  fresh: boolean;
+}
+
 /** Every key of `meta`, and what it holds, as JSON. */
 interface Values {
   device_id: string;
   /** The driver signed in on this phone. */
   driver: string;
+  /** Who was signed in last, when nobody is; `ended` when it wasn't they who left. */
+  last_driver: { id: string; ended: boolean };
+  language: ChosenLanguage;
   config: { etag: string | null; config: unknown };
   lease: { holder: string; until: number };
   [profile: `profile:${string}`]: Profile;
