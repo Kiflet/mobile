@@ -1,9 +1,9 @@
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-import { move, undo } from "@/actions/move";
 import type { Work } from "@/actions/work";
 import { configOf } from "@/data/config";
 import { loadsOf } from "@/data/loads";
@@ -12,16 +12,17 @@ import { getMeta, syncStateOf } from "@/data/meta";
 import { noticesOf } from "@/data/notices";
 import { waitingCount } from "@/data/outbox";
 import { sendingOf, sortLoads } from "@/domain/home";
-import { useActivity, useLive, usePhone, useWork } from "@/state/phone";
-import { useToasts } from "@/state/toast";
+import { buttonsFor } from "@/domain/moves";
+import { useActivity, useLive, usePhone, useServerTime, useWork } from "@/state/phone";
 
 import { AppText } from "./AppText";
 import { HomeBar } from "./HomeBar";
-import { DoneList, NextRow, RoadCard, Rows, type Load } from "./HomeLoads";
+import { DoneList, NextRow, RoadCard, Rows } from "./HomeLoads";
 import { CallOffice, MessageCard, NoticeCard, PausedBanner } from "./News";
 import { Road } from "./Road";
 import { SendingPill } from "./SendingPill";
 import { size, useTheme } from "./theme";
+import { useMoves } from "./useMoves";
 import { labels } from "./words";
 
 // What a driver sees first and most (docs/design.md, section 4).
@@ -35,7 +36,7 @@ function HomeOf({ work }: { work: Work }) {
   const colors = useTheme();
   const { t, i18n } = useTranslation();
   const phone = usePhone();
-  const say = useToasts((toasts) => toasts.say);
+  const router = useRouter();
   const activity = useActivity();
   const [pulled, setPulled] = useState(false);
   const { driverId } = work;
@@ -53,25 +54,15 @@ function HomeOf({ work }: { work: Work }) {
   const { config, profile, state, waiting, message } = seen;
   const { road, next, done } = sortLoads(config, seen.loads);
   const label = labels(config, i18n.language);
-  // Due times are told by the server's clock; the phone's may be wrong.
-  const now = new Date(phone.now().getTime() + state.clockOffset);
+  const now = useServerTime(driverId);
+  const { start } = useMoves(work, config);
   const officePhone = profile?.office_phone ?? "";
 
-  function go(load: Load, to: string) {
-    const id = move(work, { shipmentId: load.id, to, place: null });
-    if (!id) return;
-    phone.buzz(1);
-    say(t("toast.moved", { ref: load.ref, status: label("status", to) }), () => {
-      if (!undo(work, id)) say(t("toast.tooLate"));
-    });
-  }
-
-  /** The next step, unless it is one that asks for more than a tap. */
-  function mainMove({ status }: Load) {
-    const main = config.moves[status]?.[0];
-    const asks = ["delivered", "delayed", "issue"]; // the delivery's screen: M5
-    return main && !asks.includes(main.to) ? main : null;
-  }
+  const open = (id: string) =>
+    router.navigate({ pathname: "/loads/[id]", params: { id } });
+  const about = seen.loads.find((load) => load.id === message?.shipmentId);
+  const reply = (id: string) =>
+    router.navigate({ pathname: "/loads/[id]/messages", params: { id } });
 
   async function pull() {
     setPulled(true);
@@ -97,15 +88,21 @@ function HomeOf({ work }: { work: Work }) {
           {seen.notices.map((notice) => (
             <NoticeCard key={notice.id} {...{ work, notice, label }} />
           ))}
-          {message && <MessageCard work={work} message={message} />}
+          {message && (
+            <MessageCard
+              {...{ work, message }}
+              onReply={about ? () => reply(about.id) : null}
+            />
+          )}
           {road.length > 0 && (
             <Section title={t("home.road")}>
               {road.map((load) => (
                 <RoadCard
                   key={load.id}
                   {...{ load, label, now }}
-                  main={mainMove(load)}
-                  onMove={(to) => go(load, to)}
+                  main={buttonsFor(config, load.status).main}
+                  onOpen={() => open(load.id)}
+                  onMove={(to) => start(load, to)}
                 />
               ))}
             </Section>
@@ -114,7 +111,11 @@ function HomeOf({ work }: { work: Work }) {
             <Section title={t("home.next")}>
               <Rows>
                 {next.map((load) => (
-                  <NextRow key={load.id} {...{ load, label, now }} />
+                  <NextRow
+                    key={load.id}
+                    {...{ load, label, now }}
+                    onOpen={() => open(load.id)}
+                  />
                 ))}
               </Rows>
             </Section>
@@ -122,7 +123,9 @@ function HomeOf({ work }: { work: Work }) {
           {road.length + next.length === 0 && (
             <NoLoads asked={state.lastSyncAt !== null} officePhone={officePhone} />
           )}
-          {done.length > 0 && <DoneList loads={done} {...{ label, now }} />}
+          {done.length > 0 && (
+            <DoneList loads={done} {...{ label, now }} onOpen={({ id }) => open(id)} />
+          )}
         </ScrollView>
       </SafeAreaView>
     </View>

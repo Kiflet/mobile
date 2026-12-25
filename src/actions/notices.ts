@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 
 import { messages, notices } from "@/data/schema";
 
@@ -9,6 +9,21 @@ export function dismiss(work: Work, id: string): void {
   work.db
     .delete(notices)
     .where(and(eq(notices.id, id), eq(notices.driverId, work.driverId)))
+    .run();
+}
+
+/** The driver has opened a load's messages. */
+export function markAllSeen(work: Work, shipmentId: string): void {
+  work.db
+    .update(messages)
+    .set({ seenAt: work.now() })
+    .where(
+      and(
+        eq(messages.driverId, work.driverId),
+        eq(messages.shipmentId, shipmentId),
+        isNull(messages.seenAt),
+      ),
+    )
     .run();
 }
 

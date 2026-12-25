@@ -29,6 +29,18 @@ function buzz(times: number) {
   Vibration.vibrate(Array.from({ length: times }, () => [80, 120]).flat());
 }
 
+/** Opens the first of these links that something on the phone can. */
+async function open(links: string[]) {
+  for (const link of links) {
+    try {
+      await Linking.openURL(link);
+      return;
+    } catch {
+      // No app for it: the next one.
+    }
+  }
+}
+
 const api = createApi({
   baseUrl: `${app?.extra?.apiUrl}/api/v1`,
   fetch: (input, init) => fetch(input, init),
@@ -83,7 +95,8 @@ export const phone: AppPhone = {
   ),
   activity,
   buzz,
-  dial: (number) => void Linking.openURL(`tel:${number}`).catch(() => undefined),
+  dial: (number) => void open([`tel:${number}`]),
+  open: (links) => void open(links),
 };
 
 /**

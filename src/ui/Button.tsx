@@ -21,6 +21,8 @@ const looks = {
 
 type Props = {
   label: string;
+  /** What is read out, where the words alone don't say enough. */
+  spoken?: string;
   onPress(): void;
   look?: keyof typeof looks;
   icon?: LucideIcon;
@@ -31,12 +33,14 @@ type Props = {
 };
 
 export function Button(props: Props) {
-  const { label, onPress, look = "plain", icon, busy = false, expanded } = props;
+  const { label, spoken, onPress, look = "plain", icon, expanded } = props;
+  const { busy = false } = props;
   const colors = useTheme();
   const { background, border, words }: Look = looks[look];
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={spoken}
       accessibilityState={{ disabled: busy, busy, expanded }}
       disabled={busy}
       onPress={onPress}

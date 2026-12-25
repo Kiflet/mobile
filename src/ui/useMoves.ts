@@ -1,0 +1,41 @@
+import { useRouter } from "expo-router";
+import { useTranslation } from "react-i18next";
+
+import { move, undo } from "@/actions/move";
+import type { Work } from "@/actions/work";
+import type { Load } from "@/data/loads";
+import type { Config } from "@/domain/config";
+import { reasonsFor } from "@/domain/moves";
+import { usePhone } from "@/state/phone";
+import { useToasts } from "@/state/toast";
+
+import { labels } from "./words";
+
+/** Moves a load on, from whichever screen the driver does it. */
+export function useMoves(work: Work, config: Config) {
+  const { t, i18n } = useTranslation();
+  const phone = usePhone();
+  const router = useRouter();
+  const say = useToasts((toasts) => toasts.say);
+  const label = labels(config, i18n.language);
+
+  /** Saves the move at once, and says so, with its Undo. */
+  function save(load: Load, to: string, why?: { reason: string; note: string }) {
+    const id = move(work, { shipmentId: load.id, to, place: null, ...why });
+    if (!id) return;
+    phone.buzz(1);
+    say(t("toast.moved", { ref: load.ref, status: label("status", to) }), () => {
+      if (!undo(work, id)) say(t("toast.tooLate"));
+    });
+  }
+
+  /** One tap, or the report's screen for a move that needs a reason. */
+  function start(load: Load, to: string) {
+    if (!reasonsFor(config, to)) return save(load, to);
+    router.navigate({
+      pathname: "/loads/[id]/report/[to]",
+      params: { id: load.id, to },
+    });
+  }
+  return { save, start };
+}

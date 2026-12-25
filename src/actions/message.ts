@@ -3,6 +3,9 @@ import { append } from "@/data/outbox";
 
 import { SYNC_SOON_MS, type Work } from "./work";
 
+/** The server refuses a longer one for good. */
+export const MESSAGE_MOST = 1000;
+
 /** Writes to the office about a load. Returns the message's ID. */
 export function sendMessage(work: Work, shipmentId: string, text: string): string {
   const body = text.trim();
