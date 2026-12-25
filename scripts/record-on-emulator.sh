@@ -52,8 +52,9 @@ drive() {
 at 0
 adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS
 tap "$(words en gps.turnOn)"
-see "While using the app" location-asked
-tap "While using the app"
+# Its "While using the app", which some Androids write in capitals.
+see permission_allow_foreground_only_button location-asked
+tap '[^"]*permission_allow_foreground_only_button'
 see "$(words en gps.recording)" recording-day
 follow recording
 see "$(words en gps.recordingHelp)" recording-page-day
