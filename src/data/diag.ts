@@ -23,6 +23,18 @@ export function note(db: Db, at: Date, kind: string, detail?: string): void {
   if (oldest) db.delete(diagLog).where(lte(diagLog.seq, oldest.seq)).run();
 }
 
+/**
+ * Notes what went wrong, if it can: on a full phone it can't, and that must not
+ * hide the problem itself. Never inside a transaction, which would carry on.
+ */
+export function tryNote(...what: Parameters<typeof note>): void {
+  try {
+    note(...what);
+  } catch {
+    // The phone is full.
+  }
+}
+
 /** Adds to the data the app used on this day. */
 export function countBytes(db: Db, now: Date, up: number, down: number): void {
   db.insert(usage)

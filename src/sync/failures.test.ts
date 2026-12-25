@@ -1,5 +1,6 @@
 import { getMeta } from "@/data/meta";
 import { diagLog, positions } from "@/data/schema";
+import { isTooOld } from "@/data/version";
 import { signIn, signedInDriver } from "@/session/session";
 
 import { Driver, MINUTE } from "../../test/driver";
@@ -146,6 +147,30 @@ describe("when the server can't be reached, or refuses", () => {
       expect(phone.state.trouble).toBeNull();
     },
   );
+
+  test("too old: once Kiflet is updated, it asks as soon as it is opened", async () => {
+    await phone.receive({});
+    phone.depart();
+    phone.server.refuse("/driver/sync", 426, "app_too_old");
+    await phone.sync();
+    expect(isTooOld(phone.db, phone.appVersion)).toBe(true);
+
+    phone.appVersion = "0.2.0";
+    expect(isTooOld(phone.db, phone.appVersion)).toBe(false);
+    expect(await phone.sync("woken")).toBe(MINUTE);
+    expect(phone.waiting).toBe(0);
+  });
+
+  test("too old, but taken after all: it is so no longer", async () => {
+    phone.server.refuse("/driver/sync", 426, "app_too_old");
+    await phone.sync();
+    phone.wait(10 * MINUTE);
+    phone.server.noSignal(); // no answer says nothing of it
+    await phone.sync();
+    expect(isTooOld(phone.db, phone.appVersion)).toBe(true);
+    await phone.sync();
+    expect(isTooOld(phone.db, phone.appVersion)).toBe(false);
+  });
 
   test.each([
     [401, "unauthorized"], // signed out elsewhere, or the PIN was reset

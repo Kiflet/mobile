@@ -1,3 +1,4 @@
+import { sql } from "drizzle-orm";
 import { useLocales } from "expo-localization";
 import { screen } from "expo-router/testing-library";
 import { StyleSheet } from "react-native";
@@ -121,6 +122,15 @@ describe("signing in", () => {
     expect(screen.getByRole("alert")).toHaveTextContent(words);
     await tap("Sign in");
     expect(screen.getByText("Abebe")).toBeTruthy();
+  });
+
+  test("a phone too full to note a fault still says there is one", async () => {
+    const { phone, tap, type } = await openSignIn();
+    await type(en.signIn.phone, "0912345601");
+    await type(en.signIn.pin, "2580");
+    phone.db.run(sql`PRAGMA query_only = ON`); // every write fails
+    await tap("Sign in");
+    expect(screen.getByRole("alert")).toHaveTextContent(en.problem.server);
   });
 
   test("the PIN is dots until the driver asks", async () => {
@@ -260,5 +270,63 @@ describe("signed out", () => {
     expect(title()).toBe(en.signIn.title);
     expect(screen.getByText(en.signIn.left)).toBeTruthy();
     expect(screen.getByLabelText(en.signIn.phone).props.value).toBe("");
+  });
+});
+
+describe("a version the server no longer takes", () => {
+  test.each([
+    [0, en.update.none],
+    [1, en.update.one],
+    [3, en.update.many.replace("{{n}}", "3")],
+  ])("asks to be updated, with %d waiting", async (waiting, words) => {
+    const driver = await Driver.signedIn();
+    chooseLanguage(driver.db, "en");
+    await driver.receive({ id: "load-1" });
+    const kit = await openApp(driver, "/loads/load-1");
+    for (let i = 0; i < waiting; i++) sendMessage(driver, "load-1", `Message ${i}`);
+    kit.phone.server.refuse("/driver/sync", 426, "app_too_old");
+    await kit.settle(() => kit.phone.sync.run("asked"));
+    expect(title()).toBe(en.update.title);
+    expect(screen.getByText(words)).toBeTruthy();
+    expect(screen.queryByText(en.update.keep) !== null).toBe(waiting > 0);
+    expect(screen.queryByText(/Hawassa/)).toBeNull();
+
+    await kit.tap(en.update.now);
+    await kit.tap(en.update.website);
+    expect(kit.phone.opened).toEqual([
+      ["market://kiflet", "https://kiflet.example"],
+      ["https://kiflet.example"],
+    ]);
+    await kit.tap(en.home.call);
+    expect(kit.phone.dialled).toEqual(["0116000000"]);
+
+    // Taken after all: back to work, and what waited has gone.
+    await kit.settle(() => kit.phone.sync.run("asked"));
+    expect(title()).not.toBe(en.update.title);
+    expect(kit.phone.waiting).toBe(0);
+  });
+
+  test("says so at the sign-in too, and no link gets past it", async () => {
+    const { phone, tap, type } = await openSignIn();
+    await type(en.signIn.phone, "0912345601");
+    await type(en.signIn.pin, "2580");
+    phone.server.refuse("/driver/login", 426, "app_too_old");
+    await tap("Sign in");
+    expect(title()).toBe(en.update.title);
+    expect(screen.queryByText(en.home.call)).toBeNull(); // whose office?
+
+    await openApp(phone, "/sign-in");
+    expect(title()).toBe(en.update.title);
+  });
+
+  test("is over once Kiflet is updated, without a signal too", async () => {
+    const driver = await Driver.signedIn();
+    chooseLanguage(driver.db, "en");
+    await driver.receive({ id: "load-1" });
+    driver.server.refuse("/driver/sync", 426, "app_too_old");
+    await driver.sync();
+    driver.appVersion = "0.2.0";
+    await openApp(driver);
+    expect(screen.getByText("Abebe")).toBeTruthy();
   });
 });

@@ -49,8 +49,7 @@
     "noSignal": "No signal",
     "weak": "Weak signal",
     "server": "Can't reach Kiflet",
-    "paused": "Paused",
-    "update": "Update Kiflet"
+    "paused": "Paused"
   },
   "home": {
     "empty": "No loads yet.",
@@ -71,7 +70,10 @@
     "reopened": "The office reopened this load.",
     "notApplied": "{{ref}}: not applied",
     "gotIt": "OK, got it",
-    "paused": "Your company's Kiflet account is paused. What you record is kept on this phone, and goes when the account is back."
+    "paused": "Your company's Kiflet account is paused. What you record is kept on this phone, and goes when the account is back.",
+    "full": "Your phone is almost full. Kiflet may stop recording your trip.",
+    "fullUses": "Kiflet itself uses {{size}}.",
+    "freeSpace": "Free space"
   },
   "load": {
     "pickup": "Pickup {{when}}",
@@ -150,7 +152,6 @@
     "weak": "The signal is weak. It is safe on this phone, and goes by itself.",
     "server": "Kiflet can't be reached right now. It is safe on this phone, and goes by itself.",
     "paused": "Your company's Kiflet account is paused. It is safe on this phone, and goes when the account is back.",
-    "update": "This Kiflet is too old to send. It is safe on this phone, and goes once you update Kiflet.",
     "delivery": "Delivery, photos: {{n}}",
     "files": "Files sent: {{sent}} of {{all}}",
     "message": "Message to the office",
@@ -206,7 +207,8 @@
   "toast": {
     "moved": "{{ref}}: {{status}}",
     "undo": "Undo",
-    "tooLate": "Too late to undo: it was already sent."
+    "tooLate": "Too late to undo: it was already sent.",
+    "full": "Not saved: your phone is full. Free some space, then try again."
   },
   "time": {
     "today": "today {{clock}}",
@@ -237,5 +239,19 @@
     "oct": "Oct",
     "nov": "Nov",
     "dec": "Dec"
+  },
+  "update": {
+    "title": "Update Kiflet to keep sending",
+    "none": "This version of Kiflet is too old. The office has all you recorded.",
+    "one": "This version of Kiflet is too old. 1 update is safe on this phone, and goes once Kiflet is updated.",
+    "many": "This version of Kiflet is too old. {{n}} updates are safe on this phone, and go once Kiflet is updated.",
+    "keep": "Don't delete the old Kiflet first: what hasn't been sent would be lost.",
+    "now": "Update",
+    "website": "No Google Play? Use our website"
+  },
+  "phoneFull": {
+    "title": "Your phone is full",
+    "help": "Kiflet can't open until there is some space. What you recorded is safe: don't delete Kiflet.",
+    "again": "Try again"
   }
 }

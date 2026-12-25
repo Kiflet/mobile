@@ -9,6 +9,7 @@ import type { Db } from "@/data/db";
 import { migrate } from "@/data/migrate";
 import { countBytes } from "@/data/diag";
 import { shipments } from "@/data/schema";
+import { noteVersion } from "@/data/version";
 import type { Token, TokenStore } from "@/session/session";
 import type { SyncWork } from "@/sync/engine";
 import type { Device } from "@/sync/request";
@@ -53,6 +54,7 @@ export class Phone implements Work, SyncWork {
       app: { version: this.appVersion, build: "1", platform: "android" },
       language: () => "am",
       onBytes: (up, down) => countBytes(this.db, this.clock, up, down),
+      onVersion: (taken) => noteVersion(this.db, this.appVersion, taken),
       ...server,
     });
   }

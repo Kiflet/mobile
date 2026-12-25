@@ -13,6 +13,7 @@ import {
   type SyncState,
 } from "@/data/meta";
 import { settingsOf } from "@/data/settings";
+import { isTooOld } from "@/data/version";
 import { readConfig } from "@/domain/config";
 import {
   currentToken,
@@ -78,7 +79,11 @@ export async function runSync(work: SyncWork, why: Why): Promise<Next> {
   if (!driverId) return null;
 
   const { trouble, retryAt } = syncStateOf(db, driverId);
-  const told = trouble === "busy" || trouble === "paused" || trouble === "update";
+  const told =
+    trouble === "busy" ||
+    trouble === "paused" ||
+    // Not once Kiflet is updated: the server refused the version before.
+    (trouble === "update" && isTooOld(db, work.appVersion));
   if (why === "due" || (why === "woken" && told)) {
     const left = waitLeft(retryAt, work.now(), LONGEST_WAIT_MS);
     if (left > 0) return left;

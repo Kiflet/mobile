@@ -5,9 +5,10 @@
 # must outlive the app being stopped. Then opens the debug screen and
 # tries to sign in, and checks the database the app made. Last, signs a driver
 # in by writing to it (scripts/sample-loads.sql), and shows Home, a load, a
-# report, the messages, and the menu with what it opens; deletes everything on
-# the phone, and checks that it is gone. Needs an emulator image that allows `adb root`, one
-# without Google Play.
+# report, the messages, and the menu with what it opens; fills the phone, for the
+# warning and Android's settings behind it; asks for an update; deletes
+# everything on the phone, and checks that it is gone. Needs an emulator image
+# that allows `adb root`, one without Google Play.
 #
 #   scripts/open-on-emulator.sh <apk>
 set -euo pipefail
@@ -22,8 +23,8 @@ words() { node -p "require('./src/i18n/$1.json').${2:-signIn.help}"; }
 see() {
   local expected="$1" name="$2"
   for _ in $(seq 30); do
-    adb shell uiautomator dump /sdcard/ui.xml > /dev/null 2>&1 || true
-    if adb exec-out cat /sdcard/ui.xml | grep -F "$expected" > /dev/null; then
+    adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true
+    if adb exec-out cat /data/local/tmp/ui.xml | grep -F "$expected" > /dev/null; then
       sleep 1
       adb exec-out screencap -p > "screens/$name.png"
       echo "Seen: $name."
@@ -41,7 +42,7 @@ see() {
 # field has the same words as its label, and comes last: `tap <words> '$'`.
 tap() {
   local bounds x1 y1 x2 y2
-  bounds="$(adb exec-out cat /sdcard/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" | sed -n "${2:-1}p" |
+  bounds="$(adb exec-out cat /data/local/tmp/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" | sed -n "${2:-1}p" |
     grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9\n' ' ')" || {
     echo "There is no \"$1\" to tap."
     exit 1
@@ -152,6 +153,48 @@ follow change-pin
 see "$(words en changePin.old)" change-pin-day
 follow sign-out
 see "$(words en leave.one)" sign-out-day
+
+# Leaves the apps this many KB. What df counts as free, root alone may use.
+fill() {
+  local left
+  left="$(adb shell stat -f -c "'%a %S'" /data | tr -d '\r' | awk '{ print int($1 * $2 / 1024) }')"
+  adb shell fallocate -l $(((left - $1) * 1024)) "/data/local/tmp/full-$1"
+}
+fill 30000
+start no
+see "$(words en home.full)" home-full-day
+tap "$(words en home.freeSpace)"
+see 'package="com.android.settings"' storage-settings
+
+# Nothing left. What is tapped can't be saved, and must not close the app; an
+# app that is started can't open its database, until there is room again.
+start no
+follow loads/load-1
+see "ve arrived" load-before-full
+fill 0
+tap 'I[^ "]*ve arrived'
+see "$(words en toast.full)" not-saved-day
+start no
+see "$(words en phoneFull.title)" phone-full-day
+adb shell rm "/data/local/tmp/full-*"
+tap "[^\"]*$(words en phoneFull.again)"
+see "$(words en home.road)" room-again-day
+
+# As the server's 426 leaves it, for the version installed.
+version="$(adb shell dumpsys package "$app" | tr -d '\r' | sed -n 's/.*versionName=//p')"
+adb shell am force-stop "$app"
+adb shell "sqlite3 -bail $database" <<< \
+  "INSERT INTO meta (key, value) VALUES ('too_old', '\"$version\"');"
+start no
+see "$(words en update.title)" update-day
+# There is no Google Play here: the website, in whatever opens it. For the eye.
+tap "$(words en update.now)"
+sleep 3
+adb exec-out screencap -p > screens/update-website.png
+adb shell am force-stop "$app"
+adb shell "sqlite3 -bail $database" <<< "DELETE FROM meta WHERE key = 'too_old';"
+start no
+see "$(words en home.road)" home-again
 
 # What is deleted must be gone from the file too, which only the phone's own
 # SQLite can show.

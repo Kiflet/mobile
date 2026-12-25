@@ -101,6 +101,17 @@ What changed in each release, newest first.
   and ended without data is told in two, in order, since the server refuses an
   arrival before the start. The move itself still goes with the next sync, and
   is not refused for having been texted (Kiflet/backend#67).
+- **A phone almost full** (M3): under 50 MB free, Home says so, with what
+  Kiflet itself uses, and opens the phone's storage settings. One banner shows
+  at a time; a paused company comes first. With no space at all, what can't be
+  saved is said so, and an app that is started says what to do, in both
+  languages. Until now it crashed: at a tap, and at every start.
+- **The update screen** (M3), in place of every other while the server refuses
+  this version of the app, at the sign-in too: how many updates are safe on the
+  phone, not to delete the old app first, and where the new one is. Once Kiflet
+  is updated it is gone, without a signal too, and what waited is sent at once
+  instead of up to 10 minutes later. The backend asks for no minimum version
+  yet (M6).
 
 ### Changed
 

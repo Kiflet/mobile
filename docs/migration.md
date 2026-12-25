@@ -248,8 +248,13 @@ Undo. The second is too: a load, reports, and the messages about a load. Of
 the third, the menu and its settings, the list of all messages, changing the
 PIN, the SMS codes, storage with **Delete everything on this phone**, signing
 out, the sending sheet, and **Send it by SMS** in the sheet and on the load's
-screen are built. What is left of it: the other banners, and the update screen. The ready check moves to M4, since its rows are the location's
-permissions. Home and a load leave out the distance to the
+screen are built, and so are the banners for a paused company and a phone
+almost full, and the update screen. Left for later, each with what it needs:
+the banners about the location and the battery saver (M4), and the one for a
+newer version (M6, when the config says which is recommended). Nothing
+answers `426` before M6 either, so until then only the tests and CI's emulator
+show the update screen. The ready check moves to M4, since its rows are the
+location's permissions. Home and a load leave out the distance to the
 drop-off until M4's positions, the map until there are tiles, and "Record
 delivery" until M5's screen: a load that has arrived has no main button yet.
 
@@ -330,7 +335,10 @@ the pilot, behind the same `src/location` interface.
    pages with two drivers. Changes to the catalogue land in the backend,
    the app's in `src/i18n`, both before the closed test.
 4. **Internal testing** (Play's internal track, and the APK): the Kiflet
-   team and two drivers, a week of real trips.
+   team and two drivers, a week of real trips. By then both places the
+   update screen sends a driver to are there: the app on Play, and the
+   website's page with the APKs (`updateUrls` in `app.config.ts`; its address
+   is provisional). The backend asks for no minimum version before that.
 5. **Closed testing with the pilot company's drivers,** two to four weeks:
    weak signal, screens locked, a day without data, their own phones.
    With the field test, this is where the backend's ROADMAP has the app

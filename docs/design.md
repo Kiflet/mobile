@@ -171,10 +171,10 @@ flowchart TB
 - **The header** shows the sending pill and the GPS indicator (section 8),
   and the signed-in driver's name and vehicle plate, so a shared phone
   shows at a glance whose app it is.
-- **Banners,** at most one, the most urgent first: company paused, signed
-  out with updates waiting, location off or not allowed, storage low,
-  battery saver on, a newer version recommended. Each has the one button
-  that fixes it.
+- **Banners,** at most one, the most urgent first: company paused,
+  location off or not allowed, storage low, battery saver on, a newer
+  version recommended. Each has the one button that fixes it. Being signed
+  out has a screen of its own (section 10).
 - **Notices** stay until dismissed, across restarts (audit M4): an update
   the server refused, or a delivery held for review (section 9).
 - **The newest unseen message** from the office, if any.
@@ -597,10 +597,10 @@ A move that has waited long enough has **Send it by SMS** under it (section
 
 | Kind | Looks like | Stays | Used for |
 |---|---|---|---|
-| Toast | a line at the bottom | 4 s (5 s with Undo) | "Trip started", "Message saved" |
+| Toast | a line at the bottom | 4 s (5 s with Undo, 8 s for what went wrong) | "Trip started", "Message saved" |
 | Notice | a card on Home with **Dismiss** | until dismissed | refused updates, deliveries held for review |
-| Banner | a strip under the header, one at a time | while the cause lasts | location off, storage low, paused, signed out |
-| Full screen | replaces the app | until resolved | update required, sign in |
+| Banner | a card at the top of Home, one at a time | while the cause lasts | paused, location off, storage low |
+| Full screen | replaces the app | until resolved | update required, no space at all, sign in |
 
 Each change is also announced to TalkBack (section 15). A save vibrates
 once, a delivery twice, a refusal three short times, when the driver has
@@ -625,12 +625,13 @@ their work is safe if it is, and the one thing to do. The backend's
 | Signed out: elsewhere, PIN reset, deactivated | the sign-in screen: "You were signed out. 3 updates are saved on this phone and will be sent after you sign in." Customers' names and numbers are hidden | Sign in |
 | Another driver signs in on this phone | they see none of the first driver's loads, messages or customers; the first driver's unsent work is kept for 30 days, for when they sign in again | |
 | The company's account is paused (403) | banner: "Your company's Kiflet account is paused. Call the office." Everything still saves on the phone; the app tries again every 10 minutes (audit M5) | Call the office |
-| This version is too old (426) | full screen: "Update Kiflet to keep sending. Your 3 updates are safe and will be sent after updating." | Update |
+| This version is too old (426) | full screen: "Update Kiflet to keep sending. This version of Kiflet is too old. 3 updates are safe on this phone, and go once Kiflet is updated." And, with anything unsent on the phone: "Don't delete the old Kiflet first: what hasn't been sent would be lost." It goes by itself once Kiflet is updated, without a signal too, or if the server takes the version after all | Update (Google Play, or the website on a phone without it); the website; call the office |
 | A newer version recommended | banner: "A newer Kiflet is ready." | Update; Not now |
 | Location not allowed, or turned off | banner, and the GPS indicator says so | Turn on |
 | Recording stopped by the phone (battery manager) | on the next start: "Your phone stopped Kiflet from recording at 11:20." and the steps for this phone's maker | Fix it; Not now |
 | The phone restarted during a trip | a notification: "Open Kiflet to keep recording your trip." | Open the app |
-| Storage low: under 50 MB free on the phone | banner: "Your phone is almost full. Kiflet may stop recording your trip." with what Kiflet uses | Free space (Android's storage settings) |
+| Storage low: under 50 MB free on the phone | banner: "Your phone is almost full. Kiflet may stop recording your trip." with what Kiflet itself uses, so that nobody deletes it for the space | Free space (Android's storage settings) |
+| No space at all | what is tapped can't be saved: "Not saved: your phone is full. Free some space, then try again.", and the app stays open. Started in that state, Kiflet can't open its database: a full screen, in both languages since the one the driver reads is in there: "Your phone is full. Kiflet can't open until there is some space. What you recorded is safe: don't delete Kiflet." It goes on by itself when the driver comes back with some | Free space; Try again |
 | The phone's clock is wrong | nothing: the server corrects times it receives (audit R2), and the app shows due times and "ago" by the server's clock | |
 | No fix when recording a delivery | "Can't find your location. You can still save." | Save |
 | Camera not allowed | "Kiflet needs the camera to photograph the delivery." | Open settings; save without photos |

@@ -25,7 +25,8 @@ Expo, TypeScript, Android first.
 The database, the driver's actions, uploads and the sync engine are built
 (M2), and the first screens on them (M3): the language, sign-in and the PIN,
 Home, a load, reports, messages, the menu with its settings, and the sending
-sheet with **Send it by SMS**. The other banners and the update screen come next.
+sheet with **Send it by SMS**, the banners for a paused company and a phone
+almost full, and the update screen. Next is M4: positions in the background.
 Until it ships, the PWA in Kiflet/backend is what drivers use, and it is the
 reference for how each screen must behave, except where `docs/design.md` says
 otherwise. The PWA has been frozen since

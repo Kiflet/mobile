@@ -1,7 +1,6 @@
 import type { LucideIcon } from "lucide-react-native";
 import Check from "lucide-react-native/icons/check";
 import Clock from "lucide-react-native/icons/clock";
-import Download from "lucide-react-native/icons/download";
 import Pause from "lucide-react-native/icons/pause";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import WifiOff from "lucide-react-native/icons/wifi-off";
@@ -22,7 +21,6 @@ const icons: Record<Sending, LucideIcon> = {
   weak: Clock,
   server: Clock,
   paused: Pause,
-  update: Download,
 };
 
 // Whether the office has what the driver did (docs/design.md, section 8). The

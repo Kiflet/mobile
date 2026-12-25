@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { ApiError, NoAnswer } from "@/api/errors";
-import { note } from "@/data/diag";
+import { tryNote } from "@/data/diag";
 import { usePhone } from "@/state/phone";
 
 type Problems<F extends string> = Partial<Record<F | "form", string>>;
@@ -24,7 +24,7 @@ export function useForm<F extends string>(
     const form = (words: string) => ({ form: words }) as Problems<F>;
     if (error instanceof NoAnswer) return form(t("problem.offline"));
     if (!(error instanceof ApiError)) {
-      note(db, now(), "form_broke", String(error));
+      tryNote(db, now(), "form_broke", String(error));
       return form(t("problem.server"));
     }
     if (error.code === "rate_limited") return form(t("problem.busy"));

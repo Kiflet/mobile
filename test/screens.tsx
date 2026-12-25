@@ -36,6 +36,8 @@ export function forScreens<P extends Phone>(inMemory: P) {
     opened: [] as string[][],
     open: (links: string[]) => void phone.opened.push(links),
     storageKb: () => inMemory.battery.storageKb ?? 0,
+    freeSpace: jest.fn(),
+    updateUrls: { store: "market://kiflet", website: "https://kiflet.example" },
   }) satisfies AppPhone;
 
   /** Lets what was started end, and shows what it changed. */

@@ -40,7 +40,7 @@ export function sortLoads<L extends Listed>(config: Config, loads: readonly L[])
 
 /** How the driver's work is reaching the office (docs/design.md, section 8). */
 export type Sending =
-  "sent" | "sending" | "waiting" | "noSignal" | "weak" | "server" | "paused" | "update";
+  "sent" | "sending" | "waiting" | "noSignal" | "weak" | "server" | "paused";
 
 export function sendingOf(now: {
   waiting: number;
@@ -51,11 +51,28 @@ export function sendingOf(now: {
   state: Pick<SyncState, "trouble" | "weak">;
 }): Sending {
   const { trouble, weak } = now.state;
-  if (trouble === "paused" || trouble === "update") return trouble;
+  if (trouble === "paused") return trouble;
   if (!now.connected) return "noSignal";
   if (now.waiting > 0 && now.syncing) return "sending";
   if (trouble === "no_answer") return weak ? "weak" : "server";
   if (trouble === "server") return "server";
   if (now.waiting === 0) return "sent";
   return weak ? "weak" : "waiting";
+}
+
+/** What stands in the driver's way, and Home's banner says. */
+export type Warning = "paused" | "full";
+
+/** Less than 50 MB is free (AC-014.6). */
+export const isAlmostFull = (freeKb: number) => freeKb < 50 * 1024;
+
+/** The one to show: the most urgent (docs/design.md, section 4). */
+export function warningOf(now: {
+  state: Pick<SyncState, "trouble">;
+  /** Free on the phone, in KB; null until it is known. */
+  freeKb: number | null;
+}): Warning | null {
+  if (now.state.trouble === "paused") return "paused";
+  if (now.freeKb !== null && isAlmostFull(now.freeKb)) return "full";
+  return null;
 }

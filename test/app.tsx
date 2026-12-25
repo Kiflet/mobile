@@ -18,6 +18,7 @@ import { SignIn } from "@/ui/SignIn";
 import { SignOut } from "@/ui/SignOut";
 import { SmsCodes } from "@/ui/SmsCodes";
 import { Storage } from "@/ui/Storage";
+import { Update } from "@/ui/Update";
 
 import type { Phone } from "./phone";
 import { forScreens } from "./screens";
@@ -48,6 +49,7 @@ export async function openApp<P extends Phone>(inMemory: P, initialUrl = "/") {
       storage: Storage,
       "delete-all": DeleteAll,
       "sign-out": SignOut,
+      update: Update,
       debug: () => null,
     },
     { initialUrl },

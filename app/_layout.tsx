@@ -1,15 +1,6 @@
-import { useEffect } from "react";
-
-// The database is opened and migrated here, before any screen.
-import { phone, startSync } from "@/platform/phone";
-import { PhoneProvider } from "@/state/phone";
-import { Screens } from "@/ui/Screens";
+import { freeSpace, openPhone } from "@/platform/phone";
+import { Start } from "@/ui/Start";
 
 export default function RootLayout() {
-  useEffect(startSync, []);
-  return (
-    <PhoneProvider phone={phone}>
-      <Screens />
-    </PhoneProvider>
-  );
+  return <Start open={openPhone} freeSpace={freeSpace} />;
 }

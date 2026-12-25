@@ -22,10 +22,12 @@ export interface Activity {
   /** The phone has a network, whatever it is worth. */
   connected: boolean;
   syncing: boolean;
+  /** Free on the phone, in KB, when last looked; null before that. */
+  freeKb: number | null;
 }
 
 export const createActivity = () =>
-  createStore<Activity>(() => ({ connected: true, syncing: false }));
+  createStore<Activity>(() => ({ connected: true, syncing: false, freeKb: null }));
 
 /** What the screens need of the phone (src/platform/phone.ts). */
 export interface AppPhone extends SessionWork {
@@ -41,9 +43,20 @@ export interface AppPhone extends SessionWork {
   open(links: string[]): void;
   /** What Kiflet keeps on the phone, in KB. */
   storageKb(): number;
+  /** Opens the phone's own storage settings, where the driver can free some. */
+  freeSpace(): void;
+  /** Where a newer Kiflet is: its page on Google Play, and the website's. */
+  updateUrls: { store: string; website: string };
   /** The app's own version. */
   appVersion: string;
   deleteFiles(uris: string[]): void;
+}
+
+/** The phone once its database is open. */
+export interface Opened {
+  phone: AppPhone;
+  /** Syncs now and from then on; returns what stops it. */
+  startSync(): () => void;
 }
 
 const PhoneContext = createContext<AppPhone | null>(null);

@@ -1,7 +1,6 @@
-import Pause from "lucide-react-native/icons/pause";
 import Phone from "lucide-react-native/icons/phone";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { dismiss, markSeen } from "@/actions/notices";
 import type { Work } from "@/actions/work";
@@ -12,24 +11,8 @@ import { usePhone } from "@/state/phone";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Card } from "./Card";
-import { Icon } from "./Icon";
 import { Pair } from "./Pair";
-import { size } from "./theme";
 import { messageWords, type Labels } from "./words";
-
-/** The company's account is paused: at the top of Home for as long as it is. */
-export function PausedBanner({ officePhone }: { officePhone: string }) {
-  const { t } = useTranslation();
-  return (
-    <Card background="late-soft" accessibilityLiveRegion="polite">
-      <View style={styles.row}>
-        <Icon of={Pause} size={24} />
-        <AppText style={styles.words}>{t("home.paused")}</AppText>
-      </View>
-      <CallOffice number={officePhone} />
-    </Card>
-  );
-}
 
 /** Opens the dialler; nothing when the office has given no number. */
 export function CallOffice({ number }: { number: string }) {
@@ -88,8 +71,3 @@ export function MessageCard({ work, message, onReply }: MessageProps) {
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: size.gap + size.grid },
-  words: { flex: 1 },
-});

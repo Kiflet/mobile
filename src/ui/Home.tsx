@@ -11,14 +11,15 @@ import { unseenMessages } from "@/data/messages";
 import { getMeta, syncStateOf } from "@/data/meta";
 import { noticesOf } from "@/data/notices";
 import { waitingCount } from "@/data/outbox";
-import { sendingOf, sortLoads } from "@/domain/home";
+import { sendingOf, sortLoads, warningOf } from "@/domain/home";
 import { buttonsFor } from "@/domain/moves";
 import { useActivity, useLive, usePhone, useServerTime, useWork } from "@/state/phone";
 
 import { AppText } from "./AppText";
+import { Banner } from "./Banner";
 import { HomeBar } from "./HomeBar";
 import { DoneList, NextRow, RoadCard } from "./HomeLoads";
-import { CallOffice, MessageCard, NoticeCard, PausedBanner } from "./News";
+import { CallOffice, MessageCard, NoticeCard } from "./News";
 import { Road } from "./Road";
 import { Rows } from "./Rows";
 import { SendingPill } from "./SendingPill";
@@ -58,6 +59,7 @@ function HomeOf({ work }: { work: Work }) {
   const now = useServerTime(driverId);
   const { start } = useMoves(work, config);
   const officePhone = profile?.office_phone ?? "";
+  const warning = warningOf({ state, freeKb: activity.freeKb });
 
   const open = (id: string) =>
     router.navigate({ pathname: "/loads/[id]", params: { id } });
@@ -90,7 +92,7 @@ function HomeOf({ work }: { work: Work }) {
           contentContainerStyle={styles.page}
           refreshControl={<RefreshControl refreshing={pulled} onRefresh={pull} />}
         >
-          {state.trouble === "paused" && <PausedBanner officePhone={officePhone} />}
+          {warning && <Banner {...{ warning, officePhone }} />}
           {seen.notices.map((notice) => (
             <NoticeCard key={notice.id} {...{ work, notice, label }} />
           ))}
