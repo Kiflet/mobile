@@ -3,8 +3,10 @@
 # language, and shows the sign-in screen in each language and theme. Fails
 # unless its words are there; keeps a picture of each in screens/. The choice
 # must outlive the app being stopped. Then opens the debug screen and
-# tries to sign in, and checks the database the app made. Needs an emulator
-# image that allows `adb root`, one without Google Play.
+# tries to sign in, and checks the database the app made. Last, signs a driver
+# in by writing to it (scripts/sample-loads.sql), and shows Home, a load, a
+# report and the messages. Needs an emulator image that allows `adb root`, one
+# without Google Play.
 #
 #   scripts/open-on-emulator.sh <apk>
 set -euo pipefail
@@ -13,7 +15,7 @@ apk="$1"
 app="et.kiflet.driver"
 mkdir -p screens
 
-words() { node -p "require('./src/i18n/$1.json').signIn.help"; }
+words() { node -p "require('./src/i18n/$1.json').${2:-signIn.help}"; }
 
 # Waits until the screen has these words, and takes its picture.
 see() {
@@ -76,12 +78,41 @@ see "the network failed" debug-no-network
 
 # The tests run the database code on Node's SQLite; this is the phone's.
 migrations="$(node -p "require('./src/data/migrations/meta/_journal.json').entries.length")"
+database="/data/data/$app/files/SQLite/kiflet.db"
 adb root
 adb wait-for-device
-found="$(adb shell "sqlite3 /data/data/$app/files/SQLite/kiflet.db \
+found="$(adb shell "sqlite3 $database \
   'PRAGMA user_version; PRAGMA journal_mode; SELECT count(*) FROM outbox;'" | tr -d '\r' | xargs)"
 if [ "$found" != "$migrations wal 0" ]; then
   echo "The database is not as expected: \"$found\", not \"$migrations wal 0\"."
   exit 1
 fi
 echo "The database has its $migrations migration(s)."
+
+# Opens a screen by its link, as a notification will.
+follow() { adb shell am start -W -a android.intent.action.VIEW -d "kiflet://$1" "$app"; }
+
+adb shell settings put secure show_ime_with_hard_keyboard 1
+adb shell am force-stop "$app"
+adb shell "sqlite3 -bail $database" < scripts/sample-loads.sql
+start no
+see "Unload at gate 3, not gate 1." home-day
+follow loads/load-1
+see "Start trip" load-day
+tap "Start trip"
+see "$(words en home.toSend)" load-started
+follow loads/load-1/report/delayed
+see "$(words en report.whyDelay)" report-day
+follow loads/load-1/messages
+see "Road works near Debre Markos. Take it slowly." messages-day
+tap "$(words en messages.box)"
+sleep 3
+see "Unload at gate 3, not gate 1." messages-keyboard
+
+adb shell am force-stop "$app"
+adb shell "sqlite3 $database" <<< \
+  "UPDATE meta SET value = json_set(value, '\$.code', 'am') WHERE key = 'language';"
+start yes
+see "$(words am home.road)" home-night
+follow loads/load-1
+see "$(words am load.directions)" load-night

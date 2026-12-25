@@ -251,7 +251,8 @@ to send" line while changes are on the phone only.
 - The map, when there is signal or the area's map is still cached; without
   either, the distance and direction stand alone.
 - A destination changed by the office is marked "Changed by the office"
-  with the time (AC-017.7).
+  with the time (AC-017.7), once the API says so (`docs/architecture.md`,
+  section 17).
 
 **People** (AC-017.1, AC-017.6, D5): the receiver first, with the large
 **Call the receiver** button, then the customer with a smaller **Call**.
@@ -261,7 +262,11 @@ shown in full: the driver needs them to call, as the product does today.
 **The load:** cargo, pieces, weight, vehicle, instructions (highlighted
 when present), planned pickup, due time, and when it was picked up.
 
-**From the office:** the messages about this load (section 7).
+**From the office:** the last message about this load, and how many there are;
+**Message the office** opens them all (section 7). **Call the office** is below
+it.
+
+The full tracking number can be copied by holding a finger on it.
 
 ### The moves
 
@@ -275,8 +280,8 @@ buttons above it.
 |---|---|---|
 | Assigned | Start trip | Report a problem |
 | In transit | I've arrived | Report a delay, Report a problem |
-| Delayed | Back on the road | I've arrived, Report a problem |
-| Problem | Back on the road | Report a delay, I've arrived |
+| Delayed | Back on the road | Update the delay, I've arrived, Report a problem |
+| Problem | Back on the road | Update the problem, Report a delay, I've arrived |
 | Arrived | Record delivery | Report a problem |
 | Delivered, Cancelled | none | Message the office |
 
@@ -286,7 +291,7 @@ status or move the app doesn't know is shown with the server's words
 
 **One tap, saved at once** (AC-018.1, AC-018.5). Start trip, I've arrived
 and Back on the road record the move with the phone's last fix (AC-018.2),
-change the screen, vibrate once, and show "Trip started · **Undo**" for
+change the screen, vibrate once, and show "7K3M: In transit · **Undo**" for
 5 seconds (AC-018.6). The move is sent once the 5 seconds are over, so an
 accidental tap in a moving cab costs nothing, and an "arrived" text
 doesn't reach the receiver by mistake. Undo is only offered until the
@@ -321,8 +326,14 @@ server's `sms_fallback_after`), the load shows:
 
 ### The menu (⋮)
 
-Copy the tracking number; call the office; the SMS codes for this load;
-**Record delivery** when allowed but not the main move.
+The SMS codes for this load; **Record delivery** when allowed but not the main
+move.
+
+### When it is gone
+
+The office may take a load away while its screen is open. The screen then says
+"This load isn't with you any more", with the way back to Home, where a notice
+says why.
 
 ---
 
@@ -456,18 +467,18 @@ went at once), then back to the load.
 │ ‹  Report a delay                    │
 │ 7K3M to Adama                        │
 ├──────────────────────────────────────┤
-│ Why?                                 │
+│ Why are you late?                    │
 │ ( Road conditions                  ) │
 │ ( Weather                          ) │
 │ ( Security checkpoint              ) │
 │ ( Mechanical problem               ) │
 │ ( Traffic                          ) │
 │ ( Other                            ) │
-│ Note (optional; needed for Other)    │
+│ Add a note, if you like              │
 │ [                                  ] │
 ├──────────────────────────────────────┤
 │ ┌──────────────────────────────────┐ │
-│ │            Send report           │ │
+│ │          Tell the office         │ │
 │ └──────────────────────────────────┘ │
 └──────────────────────────────────────┘
 ```
@@ -475,9 +486,10 @@ went at once), then back to the load.
 - The reasons are the config's `delay_reasons` or `issue_reasons`, in the
   driver's language from the config's `labels` (AC-018.3). One tap
   chooses; each row is a full-width 56 dp target.
-- "Other" needs a note; otherwise the note is optional (AC-018.4).
-- **Send report** saves at once, as any move does, and returns to the load
-  with "Delay reported".
+- "Other" needs a note, and asks "What happened?"; otherwise the note is
+  optional (AC-018.4).
+- **Tell the office** saves at once, as any move does, and returns to the load
+  with "7K3M: Delayed · **Undo**".
 - **Report a problem** has **Call the office** at the top: a problem often
   needs a call more than a form.
 - A new report with a different reason replaces the open alert in the
@@ -485,17 +497,21 @@ went at once), then back to the load.
 
 ### Messages
 
+The messages about a load are one conversation, the office's on the left and
+the driver's on the right, oldest first, all by the server's clock.
+
 - **From the office:** each message with who sent it and when. When the
   office cancelled or reopened the load, the app says so in the driver's
   language (the message's `kind`) with the office's note under it.
-- **To the office** (AC-035.3): from a load, **Message the office** opens
-  a text box with quick messages as chips: "On my way", "Waiting to
-  unload", "Please call me", "The road ahead is closed". A chip fills the
-  box; the driver can add to it and sends.
+- **To the office** (AC-035.3): below them a text box, with quick messages as
+  chips: "On my way", "Waiting to
+  unload", "Please call me", "The road ahead is closed". A chip goes
+  into the box after what is written already; the driver can add to it and
+  sends.
 - A sent message shows at once with "waiting to send" until the server has
   it.
-- **Messages** (from Home's menu and the message card) lists them all,
-  newest first, by load.
+- **Messages** (from Home's menu) lists them all, newest first, by load. The
+  message card on Home opens the load's conversation, with **Reply**.
 - A new message vibrates (if the driver chose it), shows a notification,
   and stays marked as new until opened. The office's messages also go by
   SMS when the app hasn't synced for 15 minutes, so a driver may get one

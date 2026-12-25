@@ -76,6 +76,15 @@ What changed in each release, newest first.
   server's clock. No screen with a load opens unless its driver is signed in.
   Lines are a little taller, since Android cut the tails off g and y in the
   condensed titles.
+- **A load, reports and messages** (M3), opened from Home. A load's screen has
+  the road sign, whom to call, the way there in the phone's map app, the cargo,
+  what the office wrote, and the next move pinned to the bottom: a trip can now
+  be started from the app. A delay or a problem is one tap for the reason and a
+  note, which Other needs. Messages about a load are one conversation, with
+  quick ones to start from, and the driver's own marked until they are sent. A
+  load the office takes away while it is open says so. Times pass on a screen
+  left open. CI shows Home and these screens on an emulator, with a driver and
+  loads written to its database.
 
 ### Changed
 

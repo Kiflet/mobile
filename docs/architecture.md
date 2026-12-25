@@ -784,7 +784,7 @@ app/                       expo-router screens
   language.tsx  sign-in.tsx  forgot-pin.tsx  choose-pin.tsx
   index.tsx                Home
   ready.tsx                the ready check
-  loads/[id]/index.tsx  …/deliver.tsx  …/signature.tsx  …/report/[kind].tsx  …/message.tsx
+  loads/[id]/index.tsx  …/deliver.tsx  …/signature.tsx  …/report/[to].tsx  …/messages.tsx
   messages.tsx  menu/…
   update.tsx               update required
   debug.tsx                the sync engine by hand; not in the store's build
@@ -857,5 +857,7 @@ burst of phones coming back into signal waits in a queue.
 | Pushes that carry no customer's name or phone | they show on a locked screen | |
 | A sign-in refused with codes that tell a wrong PIN from an office account (both `401` `unauthorized` today), and a locked account from a deactivated one (both `403` `forbidden`), with the time the lock ends | the app chooses its words by `code`, and says until when an account is locked (the parity checklist) | a `401` reads "The phone number or the PIN is wrong"; for a `403` the sign-in screen shows the server's English words, without a time |
 | Each town's name in the other language, with the loads (`destination_city` is as the office typed it) | the road sign has both, as on the road (`docs/design.md`, section 14) | the sign has the one name |
+| A move the driver has told by SMS isn't a conflict when the sync brings it. An SMS is timed by its arrival, so a move made before it and synced after it is refused as `stale` (`ChangeStatus`): after "arrived" by SMS, the "start trip" still on the phone is refused, and after "start trip" by SMS, an "arrived" already on the phone is refused and lost | **Send it by SMS** (`docs/design.md`, section 5) would bring drivers false "Not applied" notices, or lose their arrival | the app doesn't offer the SMS yet |
+| When the office last changed a load's destination | the load marks it (`docs/design.md`, section 5; AC-017.7) | the new destination is shown, unmarked |
 | Location sharing among the settings the server keeps and returns | it follows the driver to another phone (`docs/design.md`, section 11) | it is said with every sync (`tracking_paused`) but stays with the phone |
 | A delivery kept when the receiver's phone number can't be read | today it is refused for good (`invalid`), and the signature and photos go with it, for a typo in an optional field | the delivery screen (M5) has to check the number before saving |
