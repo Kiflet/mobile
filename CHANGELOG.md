@@ -85,6 +85,16 @@ What changed in each release, newest first.
   load the office takes away while it is open says so. Times pass on a screen
   left open. CI shows Home and these screens on an emulator, with a driver and
   loads written to its database.
+- **The menu, and what waits to be sent** (M3). From Home: who is signed in,
+  the language, the colours of the day or the night or as the phone, the
+  battery saver and vibration; every message, a line for each load; changing
+  the PIN; the SMS codes written out for the driver's own loads; the storage
+  and data Kiflet uses; signing out, which says what stays on the phone. The
+  sending pill opens a list of what the office doesn't have yet, why, and
+  **Send now**. **Delete everything on this phone** says first what would be
+  lost, and leaves nothing of it in the database's file. What a driver left
+  unsent on a phone that another now uses is deleted after 30 days, by the
+  server's clock.
 
 ### Changed
 

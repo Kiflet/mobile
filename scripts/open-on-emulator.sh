@@ -5,7 +5,8 @@
 # must outlive the app being stopped. Then opens the debug screen and
 # tries to sign in, and checks the database the app made. Last, signs a driver
 # in by writing to it (scripts/sample-loads.sql), and shows Home, a load, a
-# report and the messages. Needs an emulator image that allows `adb root`, one
+# report, the messages, and the menu with what it opens; deletes everything on
+# the phone, and checks that it is gone. Needs an emulator image that allows `adb root`, one
 # without Google Play.
 #
 #   scripts/open-on-emulator.sh <apk>
@@ -120,3 +121,42 @@ start yes
 see "$(words am home.road)" home-night
 follow loads/load-1
 see "$(words am load.directions)" load-night
+follow menu
+see "$(words am menu.look)" menu-night
+tap "English"
+see "$(words en menu.look)" menu-night-en
+tap "$(words en menu.lookDay)"
+sleep 3
+see "$(words en menu.look)" menu-day
+follow sending
+see "1 thing is waiting to go" sending-day
+follow messages
+see "Unload at gate 3, not gate 1." all-messages-day
+follow sms-codes
+see "ET 4F2K 1" sms-day
+follow change-pin
+see "$(words en changePin.old)" change-pin-day
+follow sign-out
+see "$(words en leave.one)" sign-out-day
+
+# What is deleted must be gone from the file too, which only the phone's own
+# SQLite can show.
+follow storage
+see "$(words en storage.month)" storage-day
+tap "$(words en storage.delete)"
+see "$(words en wipe.lost)" delete-all-day
+tap "$(words en wipe.yes)"
+see "$(words en signIn.help)" deleted-day
+found="$(adb shell "sqlite3 $database \
+  'SELECT count(*) FROM shipments; SELECT count(*) FROM outbox; SELECT group_concat(kind) FROM diag_log;'" |
+  tr -d '\r' | xargs)"
+if [ "$found" != "0 0 all_deleted" ]; then
+  echo "Deleting everything left something, or failed to: \"$found\"."
+  exit 1
+fi
+if adb shell "cat $database $database-wal" |
+  grep -aF "Sheba Construction" > /dev/null; then
+  echo "A customer's name is still in the database's file."
+  exit 1
+fi
+echo "Everything was deleted."

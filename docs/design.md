@@ -542,25 +542,35 @@ GPS positions.
 
 ### The sending sheet
 
-Tapping the pill opens it:
+Tapping the pill opens it, a screen of its own:
 
 ```
 ┌──────────────────────────────────────┐
-│ Waiting to send                      │
-│ No signal since 10:40 (1 h 20 min)   │
+│ ← Waiting to send                    │
+│ 3 things are waiting to go           │
+│ No signal. It is safe on this phone, │  why, and that nothing is lost
+│ and goes by itself when there is one.│
 │                                      │
-│ 7K3M  I've arrived           10:52   │
-│ 7K3M  Delivery, 3 photos     11:30   │
-│       340 KB · sending 2 of 4        │  progress (AC-039.6)
-│ Trip: 84 positions                   │
+│ Arrived                today 10:52   │
+│ 7K3M                                 │
+│ Delivery, photos: 3    today 11:30   │
+│ Files sent: 2 of 4                   │  progress (AC-039.6)
+│ 7K3M                                 │
+│ Message to the office  today 11:34   │
+│ Waiting at the gate                  │
+│ 7K3M                                 │
+│                                      │
+│ Last sent today 10:38                │
+│ Data used today: 1.2 MB              │
 │                                      │
 │ [ Send now ]                         │  AC-015.4
-│ [ Send "I've arrived" by SMS ]       │
-│                                      │
-│ Last sent: today 10:38               │
-│ Data used today: 1.2 MB              │
 └──────────────────────────────────────┘
 ```
+
+A delay or a problem says its reason too: both read "Delayed" (the
+customers' word). A paused company has **Call the office** under the reason.
+How many positions wait is added with them (M4), and **Send it by SMS** with
+the load's (section 5).
 
 ### The GPS indicator
 
@@ -704,23 +714,29 @@ prompts.
 
 ## 11. Menu and settings
 
+Each setting is changed where it is; the rest are screens of their own.
+
 | Item | What it does |
 |---|---|
 | The driver | name, phone, company, vehicle |
+| Messages | how many are new; a line for each load, newest first, which opens its messages, and in full what was written to every driver or about a load no longer on the phone |
 | Language | አማርኛ or English. Follows the driver to a new phone (AC-026.6) |
 | Battery saver | Off, or On. It also turns on by itself below 20% when not charging, as today |
-| Vibrate for messages | On or Off |
+| Vibrate | On or Off: when a message comes, and when something is saved |
 | Share my location | On, or Paused: "The office will see 'location paused'." (AC-019.6). Paused lasts until turned on again; starting a trip asks "Share your location again?" |
-| Look | Phone's setting, Day, Night |
-| Send now | a sync, and when the last one was (AC-015.4) |
+| Colours | As the phone, Day, Night; for this phone, whoever drives with it |
 | Storage and data | space used by Kiflet; updates waiting; data used today and this month (AC-026.3, AC-014.6) |
-| Delete everything on this phone | a second confirmation that names what would be lost: "2 deliveries have not been sent and will be lost." (AC-026.4) |
+| Delete everything on this phone | a second confirmation that lists what would be lost, another driver's with it: deliveries, moves and messages, unfinished deliveries (AC-026.4). **Keep it** is the main button. The phone keeps its language and colours |
 | Change PIN | old PIN, new PIN twice |
 | Call the office | the company's number from the profile |
-| No data? Use SMS | the SMS codes, with this driver's loads' references (FR-024) |
+| No data? Use SMS | the SMS codes, written out for each of this driver's loads (FR-024) |
 | Help | short pages with pictures: your day with Kiflet; no signal; recording a delivery; keep Kiflet recording (this phone's maker); **Send a report to Kiflet** (diagnostics, no customer data) |
 | About | version, build and update; what the app records and why |
-| Sign out | "3 updates have not been sent. They stay on this phone and are sent when you sign in again." **Sign out** and **Stay** |
+| Sign out | "You need a signal and your PIN to sign in again. 3 updates have not been sent. They stay on this phone and go when you sign in again." **Stay**, the main button, and **Sign out** |
+
+**Send now** is in the sending sheet (section 8), which the pill opens.
+**Share my location** comes with the GPS (M4); **Help** and the report to
+Kiflet later.
 
 The language, battery saver and vibration settings are saved on the server
 and follow the driver (AC-026.6), as they do today. Sharing the location

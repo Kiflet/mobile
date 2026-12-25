@@ -244,19 +244,23 @@ exactly the limit, then `more`. M3 and M4 start when it passes.
 Begun on 2026-12-25, in three parts. The first is built: the language,
 sign-in, a forgotten PIN, choosing a PIN, and Home with its sending pill,
 notices, the office's messages, the paused banner, and the main move with its
-Undo. The second is too: a load, reports, and the messages about a load. Then
-the menu, settings, the list of all messages, the sending sheet with **Send it
-by SMS** (which the load's screen shows too), the other banners, the update
-screen and the ready check. Home and a load leave out the distance to the
+Undo. The second is too: a load, reports, and the messages about a load. Of
+the third, the menu and its settings, the list of all messages, changing the
+PIN, the SMS codes, storage with **Delete everything on this phone**, signing
+out, and the sending sheet are built. What is left of it: **Send it by SMS**, in
+the sheet and on the load's screen, once the server takes a move that was
+also texted (`docs/architecture.md`, section 17); the other banners; and the
+update screen. The ready check moves to M4, since its rows are the location's
+permissions. Home and a load leave out the distance to the
 drop-off until M4's positions, the map until there are tiles, and "Record
 delivery" until M5's screen: a load that has arrived has no main button yet.
 
 In the order a driver meets them: sign-in and PIN, Home, a load, report,
 messages, menu and settings; then the sending pill and sheet, notices,
-banners, the update screen and the ready check (its GPS rows wait for M4).
+banners and the update screen.
 As `docs/design.md` describes, with both languages from the start: the
 app's own words in `src/i18n`, the words for codes from the config's
-`labels` (the backend's phase 3, by M3). With the menu's storage page come
+`labels` (the backend's phase 3, by M3). With the menu's storage page came
 **Delete everything on this phone** and the 30 days another driver's unsent
 items are kept (`docs/architecture.md`, section 10).
 
@@ -271,7 +275,7 @@ words unless the design changes them.
    notification in both languages.
 2. Starting and stopping with the loads and the sharing setting; the
    states (moving, parked, saving) and their intervals from the config.
-3. The permission steps of the ready check, the battery-optimisation
+3. The ready check, with its permission steps, the battery-optimisation
    request, the maker-by-maker guidance, and the reminder after a restart.
 4. expo-background-task's sync, about every 15 minutes when nothing is
    recording: it starts the app without its screens, as the location task
