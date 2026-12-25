@@ -196,7 +196,12 @@
     "help": "Send one of these as a text message to {{number}}. It goes without data, and you get an answer.",
     "more": "You can write more after the code: what happened, or where you are.",
     "noNumber": "There is no number for texts yet. Call the office.",
-    "none": "You have no load to report on now."
+    "none": "You have no load to report on now.",
+    "offer": "“{{what}}” hasn't reached the office. It has waited since {{when}}.",
+    "send": "Send it by SMS",
+    "notNow": "Not now",
+    "opened": "A text message for “{{what}}” is written. Once you send it, you get an answer by SMS.",
+    "again": "Open the text again"
   },
   "toast": {
     "moved": "{{ref}}: {{status}}",

@@ -33,6 +33,7 @@ test("a move shows at once and waits, with its place, for the Undo to end", () =
       payload: { to: "in_transit", reason: "", note: "", place: adama },
       recordedAt: phone.clock,
       sendAfter: new Date(phone.clock.getTime() + UNDO_MS),
+      sms: null,
     },
   ]);
   expect(phone.syncs).toEqual([UNDO_MS]);

@@ -95,6 +95,12 @@ What changed in each release, newest first.
   lost, and leaves nothing of it in the database's file. What a driver left
   unsent on a phone that another now uses is deleted after 30 days, by the
   server's clock.
+- **Send it by SMS** (M3): a move that has waited 15 minutes for data is
+  offered as a text, on its load and among what waits to be sent. It opens the
+  phone's messages with the text written; the driver sends it. A trip started
+  and ended without data is told in two, in order, since the server refuses an
+  arrival before the start. The move itself still goes with the next sync, and
+  is not refused for having been texted (Kiflet/backend#67).
 
 ### Changed
 

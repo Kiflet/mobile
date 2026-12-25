@@ -1,6 +1,20 @@
 /** Where the backend answers (KIFLET_URL): by default `make clients-up`'s. */
 export const url = process.env.KIFLET_URL ?? "http://localhost:8080";
 
+/** A text from a phone, as the SMS provider brings it to the backend. */
+export async function text(from: string, message: string): Promise<string> {
+  const answer = await fetch(new URL("/api/callbacks/sms/inbound", url), {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Webhook-Secret": process.env.SMS_INBOUND_SECRET ?? "clients-sms-webhook-secret",
+    },
+    body: JSON.stringify({ from, message }),
+  });
+  if (!answer.ok) throw new Error(`The text "${message}": ${answer.status}`);
+  return ((await answer.json()) as { outcome: string }).outcome;
+}
+
 /**
  * Someone at a desk, using the dashboard's own forms: the API's `app`
  * operations take their place once the backend has them.

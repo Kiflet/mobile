@@ -11,6 +11,7 @@ function item(entry: OutboxEntry, time = "08:00"): OutboxItem {
     shipmentId: "load-1",
     recordedAt: at(time),
     sendAfter: null,
+    sms: null,
   };
 }
 const to = (status: string, reason = "", time?: string) =>

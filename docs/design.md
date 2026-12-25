@@ -302,23 +302,33 @@ move is sent.
 
 ### No data? Send it by SMS
 
-When a move is saved but the phone has had no data for 15 minutes (the
-server's `sms_fallback_after`), the load shows:
+When a move has waited 15 minutes for data (the server's
+`sms_fallback_after_s`), the load shows:
 
 ```
 ┌──────────────────────────────────────┐
-│ No data since 10:40. The office has  │
-│ not seen "I've arrived" yet.         │
-│ [ Send it by SMS ]       [ Not now ] │
+│ "Arrived" hasn't reached the office. │
+│ It has waited since today 10:40.     │
+│ [ Send it by SMS ]                   │
+│   Not now                            │
 └──────────────────────────────────────┘
 ```
 
 - **Send it by SMS** opens the phone's messaging app with the company's
   number and the text filled in from the config's `sms_commands` (here
-  `ET 7K3M 3`); the driver presses Send. The app asks for no SMS
-  permission and sends nothing itself.
-- The move stays in the outbox and is sent with the next sync; the server
-  takes the second copy of the same status as already done.
+  `ET 7K3M 3`), and after it a delay's or a problem's reason; the driver
+  presses Send. The app asks for no SMS permission and sends nothing itself.
+  It can't know whether the text went, so the card then says that it is
+  written, and opens it again.
+- The latest move the office would take is offered: the server takes a text by
+  the same rules as the buttons, so a trip both started and ended without data
+  needs two, the start first. A delay that is over isn't told. The app reads
+  those rules from the config's `moves`.
+- The move stays in the outbox and is sent with the next sync, which brings
+  its true time; the server knows it for the one that was texted.
+- **Not now** takes the card off the load; the sending sheet still has it.
+- Not offered: a delivery, or any move of a load with one waiting, until
+  section 18 decides; anything while the company's account is paused.
 - The server texts back to confirm (AC-024.4), so the driver knows it
   arrived.
 - The same button is in the sending sheet (section 8). The menu's help has
@@ -569,8 +579,8 @@ Tapping the pill opens it, a screen of its own:
 
 A delay or a problem says its reason too: both read "Delayed" (the
 customers' word). A paused company has **Call the office** under the reason.
-How many positions wait is added with them (M4), and **Send it by SMS** with
-the load's (section 5).
+A move that has waited long enough has **Send it by SMS** under it (section
+5). How many positions wait is added with them (M4).
 
 ### The GPS indicator
 

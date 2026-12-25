@@ -1,11 +1,13 @@
 import { move } from "@/actions/move";
 import { sendMessage } from "@/actions/message";
+import { answerSmsOffer } from "@/actions/sms";
 import { getMeta, setMeta } from "@/data/meta";
+import { smsOffers } from "@/data/sms";
 import { signIn } from "@/session/session";
 import { waitingPositions } from "@/sync/request";
 
 import { MINUTE } from "../driver";
-import { Office } from "./office";
+import { Office, text } from "./office";
 import { RealPhone } from "./phone";
 
 // The cases the engine must pass before a screen is built on it
@@ -62,6 +64,28 @@ test("a phone clock hours slow: the times are corrected (R2)", async () => {
   const { picked_up_at } = phone.load(load)!.json as { picked_up_at: string };
   expect(Math.abs(Date.parse(picked_up_at) - Date.now())).toBeLessThan(MINUTE);
   expect(phone.state.clockOffset).toBeGreaterThan(4.9 * 60 * MINUTE);
+});
+
+test("a trip told by SMS while offline: the sync brings the same moves, none refused", async () => {
+  phone.depart(load);
+  move(phone, { shipmentId: load, to: "arrived", place: null });
+  phone.undoOver();
+  // As the app offers them, once they have waited: the start, then the arrival.
+  const sent = [];
+  for (let n = 0; n < 2; n++) {
+    const later = new Date(phone.now().getTime() + 16 * MINUTE);
+    const [offer] = smsOffers(phone.db, phone.driverId, later, load);
+    sent.push([offer?.move.payload.to, await text("0912345601", offer!.command)]);
+    answerSmsOffer(phone, offer!.move.clientId, "opened");
+  }
+  expect(sent).toEqual([
+    ["in_transit", "recorded"],
+    ["arrived", "recorded"],
+  ]);
+  await phone.sync();
+  expect(phone.waiting).toBe(0);
+  expect(phone.told).toEqual([]);
+  expect(phone.load(load)).toMatchObject({ status: "arrived", pending: false });
 });
 
 test("a load cancelled while offline: the move isn't applied, and it says so", async () => {
