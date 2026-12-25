@@ -16,8 +16,10 @@ export function loadOf(db: Db, driverId: string, id: string) {
   return load && effective(load, waitingFor(db, driverId, id));
 }
 
+export type Load = NonNullable<ReturnType<typeof loadOf>>;
+
 /** Every load of the driver's on the phone, as they see it. */
-export function loadsOf(db: Db, driverId: string) {
+export function loadsOf(db: Db, driverId: string): Load[] {
   return db
     .select({ id: shipments.id })
     .from(shipments)
