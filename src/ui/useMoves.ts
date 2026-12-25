@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { move, undo } from "@/actions/move";
 import type { Work } from "@/actions/work";
 import type { Load } from "@/data/loads";
+import { placeNow } from "@/data/positions";
 import type { Config } from "@/domain/config";
 import { reasonsFor } from "@/domain/moves";
 import { usePhone } from "@/state/phone";
@@ -21,7 +22,8 @@ export function useMoves(work: Work, config: Config) {
 
   /** Saves the move at once, and says so, with its Undo. */
   function save(load: Load, to: string, why?: { reason: string; note: string }) {
-    const id = move(work, { shipmentId: load.id, to, place: null, ...why });
+    const place = placeNow(work.db, work.driverId, work.now());
+    const id = move(work, { shipmentId: load.id, to, place, ...why });
     if (!id) return;
     phone.buzz(1);
     say(t("toast.moved", { ref: load.ref, status: label("status", to) }), () => {

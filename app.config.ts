@@ -133,7 +133,9 @@ const config: ExpoConfig = {
         barcodeScannerEnabled: false,
       },
     ],
-    "expo-notifications",
+    // The letter alone, in white: Android draws it in one colour. The trip's
+    // notification has it too.
+    ["expo-notifications", { icon: "./assets/icon-notification.png", color: "#00663a" }],
   ],
   experiments: { typedRoutes: true },
   extra: {

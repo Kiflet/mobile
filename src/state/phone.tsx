@@ -14,6 +14,7 @@ import { createStore, type StoreApi } from "zustand/vanilla";
 import type { Work } from "@/actions/work";
 import { rowOf, type Db } from "@/data/db";
 import { syncStateOf } from "@/data/meta";
+import type { Recording } from "@/domain/gps";
 import { signedInDriver, type SessionWork } from "@/session/session";
 import type { Scheduler } from "@/sync/scheduler";
 
@@ -24,10 +25,17 @@ export interface Activity {
   syncing: boolean;
   /** Free on the phone, in KB, when last looked; null before that. */
   freeKb: number | null;
+  /** How the trip is being recorded; null when there is none to record. */
+  recording: Recording | null;
 }
 
 export const createActivity = () =>
-  createStore<Activity>(() => ({ connected: true, syncing: false, freeKb: null }));
+  createStore<Activity>(() => ({
+    connected: true,
+    syncing: false,
+    freeKb: null,
+    recording: null,
+  }));
 
 /** What the screens need of the phone (src/platform/phone.ts). */
 export interface AppPhone extends SessionWork {
@@ -45,6 +53,8 @@ export interface AppPhone extends SessionWork {
   storageKb(): number;
   /** Opens the phone's own storage settings, where the driver can free some. */
   freeSpace(): void;
+  /** Asks for what recording the trip needs, or opens the settings that have it. */
+  turnOnLocation(): void;
   /** Where a newer Kiflet is: its page on Google Play, and the website's. */
   updateUrls: { store: string; website: string };
   /** The app's own version. */

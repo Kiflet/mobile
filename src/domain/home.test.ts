@@ -85,6 +85,23 @@ describe("the banner", () => {
     ["paused", 400 * MB, "paused"],
     ["paused", 10 * MB, "paused"], // the most urgent, alone
   ] as const)("trouble %s with %s KB free: %s", (trouble, freeKb, warning) => {
-    expect(warningOf({ state: { trouble }, freeKb })).toBe(warning);
+    expect(warningOf({ state: { trouble }, recording: null, freeKb })).toBe(warning);
+  });
+
+  test.each([
+    ["recording", null],
+    ["parked", null],
+    ["saving", null],
+    ["paused", null], // the driver's own choice
+    ["denied", "denied"],
+    ["imprecise", "imprecise"],
+    ["off", "off"],
+    ["stopped", "stopped"],
+  ] as const)("a trip that is %s: %s", (recording, warning) => {
+    const now = { state: { trouble: null }, recording, freeKb: null };
+    expect(warningOf(now)).toBe(warning);
+    // More urgent than space, less than an account that is paused.
+    expect(warningOf({ ...now, freeKb: 0 })).toBe(warning ?? "full");
+    expect(warningOf({ ...now, state: { trouble: "paused" } })).toBe("paused");
   });
 });

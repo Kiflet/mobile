@@ -1,6 +1,7 @@
 import type { SyncState } from "@/data/meta";
 
 import { isFinished, type Config } from "./config";
+import type { Recording } from "./gps";
 
 interface Listed {
   status: string;
@@ -61,7 +62,14 @@ export function sendingOf(now: {
 }
 
 /** What stands in the driver's way, and Home's banner says. */
-export type Warning = "paused" | "full";
+export type Warning =
+  "paused" | "full" | Extract<Recording, "denied" | "imprecise" | "off" | "stopped">;
+
+const isBlocked = (recording: Recording | null) =>
+  recording === "denied" ||
+  recording === "imprecise" ||
+  recording === "off" ||
+  recording === "stopped";
 
 /** Less than 50 MB is free (AC-014.6). */
 export const isAlmostFull = (freeKb: number) => freeKb < 50 * 1024;
@@ -69,10 +77,12 @@ export const isAlmostFull = (freeKb: number) => freeKb < 50 * 1024;
 /** The one to show: the most urgent (docs/design.md, section 4). */
 export function warningOf(now: {
   state: Pick<SyncState, "trouble">;
+  recording: Recording | null;
   /** Free on the phone, in KB; null until it is known. */
   freeKb: number | null;
 }): Warning | null {
   if (now.state.trouble === "paused") return "paused";
+  if (isBlocked(now.recording)) return now.recording;
   if (now.freeKb !== null && isAlmostFull(now.freeKb)) return "full";
   return null;
 }

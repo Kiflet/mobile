@@ -2,6 +2,8 @@ import { eq } from "drizzle-orm";
 
 import type { Schema } from "@kiflet/api";
 
+import type { Trip } from "@/domain/gps";
+
 import { write, type Db } from "./db";
 import { meta } from "./schema";
 
@@ -77,6 +79,8 @@ interface Values {
   too_old: string;
   [profile: `profile:${string}`]: Profile;
   [sync: `sync:${string}`]: SyncState;
+  /** Where the driver's trip is, for the next fix (src/domain/gps.ts). */
+  [trip: `trip:${string}`]: Trip;
   /**
    * When a driver whose rows are still on the phone was first found to have
    * left it to another, by the server's clock.

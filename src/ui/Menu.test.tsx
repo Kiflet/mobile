@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { router } from "expo-router";
 import { screen } from "expo-router/testing-library";
 import { Appearance } from "react-native";
 
@@ -8,6 +9,7 @@ import { changeSetting } from "@/actions/settings";
 import { getMeta, setMeta } from "@/data/meta";
 import { messages } from "@/data/schema";
 import { settingsOf } from "@/data/settings";
+import type { Recording } from "@/domain/gps";
 import { resources } from "@/i18n";
 import { chooseLanguage } from "@/session/language";
 import { signedInDriver } from "@/session/session";
@@ -76,6 +78,32 @@ describe("the menu", () => {
     expect(settingsOf(phone.db, "driver-1").language).toBe("am");
     await settle(() => phone.sync.run("asked"));
     expect(phone.lastSent.settings).toEqual({ language: "am" });
+  });
+
+  test("stops sharing the location, and shares it again from the trip's page", async () => {
+    const { phone, flip, tap, settle } = await open("/menu");
+    await flip(en.menu.share);
+    expect(settingsOf(phone.db, "driver-1").shareLocation).toBe(false);
+    expect(screen.getByText(en.gps.pausedHelp)).toBeTruthy();
+
+    await settle(() => router.navigate("/recording"));
+    await settle(() => phone.activity.setState({ recording: "paused" }));
+    await tap(en.gps.shareAgain);
+    expect(settingsOf(phone.db, "driver-1").shareLocation).toBe(true);
+  });
+
+  test("the trip's page says how it goes, with the server's numbers", async () => {
+    const { phone, settle, tap } = await open("/recording");
+    const tell = (recording: Recording) =>
+      settle(() => phone.activity.setState({ recording }));
+    expect(screen.getByText(en.gps.none)).toBeTruthy();
+    await tell("parked");
+    expect(screen.getByText(/stood still for 10 minutes or more/)).toBeTruthy();
+    await tell("saving");
+    expect(screen.getByText(/below 20%.* every 15 minutes/)).toBeTruthy();
+    await tell("off");
+    await tap(en.gps.turnOn);
+    expect(phone.turnOnLocation).toHaveBeenCalledTimes(1);
   });
 
   test("switches the battery saver and vibration", async () => {

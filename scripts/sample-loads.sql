@@ -1,7 +1,7 @@
 -- A signed-in driver with two loads and messages, for the emulator, which has
 -- no server to sign in to (scripts/open-on-emulator.sh). There is no token
 -- either: the last sync was told to wait, so the next doesn't miss it before
--- the pictures are taken.
+-- the pictures are taken. The trip's positions come faster than on the road.
 BEGIN;
 CREATE TEMP TABLE t AS SELECT CAST(strftime('%s', 'now') AS INTEGER) * 1000 AS now;
 
@@ -13,6 +13,7 @@ UNION ALL SELECT 'config', '{"etag":null,"config":{
   "moves":{
     "assigned":[{"to":"in_transit","move":"in_transit"}],
     "in_transit":[{"to":"arrived","move":"arrived"},{"to":"delayed","move":"delayed"},{"to":"issue","move":"issue"}]},
+  "gps":{"interval_s":2,"parked_after_s":25,"parked_check_s":4},
   "sms_commands":{"in_transit":"ET {ref} 1","delayed":"ET {ref} 2","arrived":"ET {ref} 3","issue":"ET {ref} 5"},
   "delay_reasons":[{"code":"road_conditions","label":"Road conditions"},{"code":"weather","label":"Weather"},{"code":"other","label":"Other"}],
   "labels":{

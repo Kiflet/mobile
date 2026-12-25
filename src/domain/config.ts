@@ -97,6 +97,14 @@ export function labelOf(
   return words || otherwise || config.labels.en?.[kind]?.[code] || code;
 }
 
+/**
+ * Whether a load in this status is surely the driver's to move on: not when the
+ * server doesn't say, for which nobody's location is recorded.
+ */
+export function isUnderWay(config: Config, status: string): boolean {
+  return (config.moves[status]?.length ?? 0) > 0;
+}
+
 /** Whether a load in this status is over for the driver: no move leads on. */
 export function isFinished(config: Config, status: string): boolean {
   return config.moves[status]?.length === 0;
