@@ -33,11 +33,15 @@ see() {
   exit 1
 }
 
-# Taps the middle of these words, on the screen `see` last saw.
+# Taps the middle of what has these words, on the screen `see` last saw.
 tap() {
-  local x1 y1 x2 y2
-  read -r x1 y1 x2 y2 < <(adb exec-out cat /sdcard/ui.xml |
-    sed -n "s/.*text=\"$1\"[^>]*bounds=\"\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]\".*/\1 \2 \3 \4/p")
+  local bounds x1 y1 x2 y2
+  bounds="$(adb exec-out cat /sdcard/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" | sed -n 1p |
+    grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9\n' ' ')" || {
+    echo "There is no \"$1\" to tap."
+    exit 1
+  }
+  read -r x1 y1 x2 y2 <<< "$bounds"
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
 }
 
