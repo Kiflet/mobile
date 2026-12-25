@@ -104,3 +104,5 @@ adb shell cmd location set-location-enabled false
 start no
 see "$(words en gps.offHelp)" location-off-day
 adb shell cmd location set-location-enabled true
+see "$(words en gps.recording)" location-on-day
+drive 50 "once the location was turned on again"

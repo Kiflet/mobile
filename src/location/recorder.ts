@@ -130,12 +130,25 @@ export function createRecorder(work: RecorderWork) {
     const asked = askFor(configOf(db).gps, { parked }, saving);
     const notice = work.notice(recording);
     const wanted = JSON.stringify([driverId, asked, notice]);
+    // Nothing says when it is turned on.
+    if (blocked === "off") lookSoon();
     if (wanted !== given) {
       idle = false;
-      await gps.start(asked, notice, (fix) => void onFix(fix).catch(work.onError));
-      given = wanted;
+      try {
+        await gps.start(asked, notice, (fix) => void onFix(fix).catch(work.onError));
+        given = wanted;
+      } catch (error) {
+        // Without Google's services, a phone can't start while it is off.
+        if (blocked !== "off") throw error;
+        given = null;
+      }
     }
     tell(recording);
+  }
+
+  function lookSoon() {
+    cancelRetry();
+    cancelRetry = after(AGAIN_MS, () => void look());
   }
 
   /** Sees what is to be recorded now, and how. Never rejects. */
@@ -151,8 +164,7 @@ export function createRecorder(work: RecorderWork) {
         given = null;
         if (told !== "stopped") work.onError(error);
         tell("stopped");
-        cancelRetry();
-        cancelRetry = after(AGAIN_MS, () => void look());
+        lookSoon();
       } finally {
         looking = null;
       }

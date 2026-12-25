@@ -507,7 +507,7 @@ office (the backend's phase 3, by M7).
 | The app is swiped away | the service keeps running on most phones; some makers stop it | the trip notification stays as long as it runs; the next sync reports whether it was running |
 | The maker's battery manager kills the app | recording stops | on the next start the app sees the gap (the last position's age) and shows the battery guidance; the device block reports it |
 | The phone restarts | recording stops | a notification after boot: "Open Kiflet to keep recording your trip" (a config plugin, `plugins/boot-reminder`) |
-| Location turned off in quick settings | no fixes | the service stays, so that recording goes on by itself once it is on, without opening Kiflet; Home shows a banner with a button to turn it on, and the notification says so, at the next look |
+| Location turned off in quick settings | no fixes | the service stays, so that recording goes on by itself once it is on, without opening Kiflet (on a phone without Google Play services, if it was recording before); Home shows a banner with a button to turn it on, and the notification says so, at the next look |
 | Permission lowered in settings | recording can't start | the ready check opens on the next start |
 | Doze | location keeps coming to a foreground service; the network may be held back | positions wait in SQLite; the next sync sends them |
 | Storage nearly full | under 50 MB free, looked at with each sync and when the app is opened | a banner; positions thinned (section 4) |

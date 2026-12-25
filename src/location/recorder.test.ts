@@ -16,6 +16,8 @@ const MINUTE = 60_000;
 class FakeGps implements Gps {
   why: Awaited<ReturnType<Gps["blocked"]>> = null;
   onScreen = true;
+  /** It has Google's services, and starts while it is turned off. */
+  startsOff = true;
   running = false;
   asked: Asked[] = [];
   notices: string[] = [];
@@ -26,6 +28,7 @@ class FakeGps implements Gps {
   isRunning = () => this.running;
   start = async (asked: Asked, notice: Notice, onFix: (fix: Position) => void) => {
     if (!this.running && !this.onScreen) throw new Error("not on screen");
+    if (this.why === "off" && !this.startsOff) throw new Error("unavailable");
     this.running = true;
     this.asked.push(asked);
     this.notices.push(notice.body);
@@ -191,6 +194,22 @@ describe("what stands in the way", () => {
     await fix(3, 0);
     expect(kept()).toHaveLength(1);
     expect(told).toEqual(["recording", "off", "recording"]);
+  });
+
+  test("off on a phone that can't start then: it says so, and starts once it is on", async () => {
+    const { gps, told, errors, recorder } = await trip(load);
+    gps.running = false;
+    gps.startsOff = false;
+    gps.why = "off";
+    await recorder.look();
+    expect(told.at(-1)).toBe("off");
+    expect(gps.running).toBe(false);
+    await jest.advanceTimersByTimeAsync(5000);
+    gps.why = null;
+    await jest.advanceTimersByTimeAsync(5000);
+    expect(gps.running).toBe(true);
+    expect(told).toEqual(["recording", "off", "recording"]);
+    expect(errors).toEqual([]);
   });
 
   test("Android ended it: it starts again once the app is on screen", async () => {
