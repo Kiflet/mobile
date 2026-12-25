@@ -33,6 +33,8 @@ export function forScreens<P extends Phone>(inMemory: P) {
     buzz: (times: number) => void phone.buzzed.push(times),
     dialled: [] as string[],
     dial: (number: string) => void phone.dialled.push(number),
+    opened: [] as string[][],
+    open: (links: string[]) => void phone.opened.push(links),
   }) satisfies AppPhone;
 
   /** Lets what was started end, and shows what it changed. */
@@ -44,7 +46,9 @@ export function forScreens<P extends Phone>(inMemory: P) {
     });
   const tap = (name: string | RegExp) =>
     settle(() => fireEvent.press(screen.getByRole("button", { name })));
+  const choose = (name: string) =>
+    settle(() => fireEvent.press(screen.getByRole("radio", { name })));
   const type = (label: string, words: string) =>
     fireEvent.changeText(screen.getByLabelText(label), words);
-  return { phone, settle, tap, type };
+  return { phone, settle, tap, choose, type };
 }

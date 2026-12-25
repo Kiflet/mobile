@@ -1,60 +1,30 @@
 import { useLocales } from "expo-localization";
-import { renderRouter, screen } from "expo-router/testing-library";
+import { screen } from "expo-router/testing-library";
 import { StyleSheet } from "react-native";
 
 import { getMeta } from "@/data/meta";
 import { settingsOf } from "@/data/settings";
 import { resources, type Language as Code } from "@/i18n";
 import { chooseLanguage } from "@/session/language";
-import { PhoneProvider } from "@/state/phone";
 import { endSession } from "@/session/session";
 import { sendMessage } from "@/actions/message";
 
+import { openApp, title } from "../../test/app";
 import { Driver } from "../../test/driver";
 import { Phone } from "../../test/phone";
-import { forScreens } from "../../test/screens";
 import { aLoad, aProfile } from "../../test/server";
-import { ChoosePin } from "./ChoosePin";
-import { ForgotPin } from "./ForgotPin";
-import { Home } from "./Home";
-import { Language } from "./Language";
-import { Screens } from "./Screens";
-import { SignIn } from "./SignIn";
 
 jest.mock("expo-localization", () => ({ useLocales: jest.fn() }));
 const phoneSpeaks = (languageCode: Code) =>
   jest.mocked(useLocales).mockReturnValue([{ languageCode }] as never);
 beforeEach(() => phoneSpeaks("en"));
 
-/** The app, opened at its start or by a link. */
-async function open<P extends Phone>(inMemory: P, initialUrl = "/") {
-  const kit = forScreens(inMemory);
-  await renderRouter(
-    {
-      _layout: () => (
-        <PhoneProvider phone={kit.phone}>
-          <Screens />
-        </PhoneProvider>
-      ),
-      index: Home,
-      language: Language,
-      "sign-in": SignIn,
-      "forgot-pin": ForgotPin,
-      "choose-pin": ChoosePin,
-      debug: () => null,
-    },
-    { initialUrl },
-  );
-  await kit.settle();
-  return kit;
-}
 /** A phone on which someone has chosen English. */
 async function openSignIn() {
   const phone = new Phone();
   chooseLanguage(phone.db, "en");
-  return open(phone);
+  return openApp(phone);
 }
-const title = () => screen.getByRole("header").props.children;
 const { en, am } = { en: resources.en.translation, am: resources.am.translation };
 
 describe("the first start", () => {
@@ -65,7 +35,7 @@ describe("the first start", () => {
     "asks for the language, %s filled in on such a phone",
     async (code, name, words) => {
       phoneSpeaks(code);
-      const { tap } = await open(new Phone());
+      const { tap } = await openApp(new Phone());
       const filled = screen
         .getAllByRole("button")
         .filter((b) => StyleSheet.flatten(b.props.style).backgroundColor);
@@ -77,7 +47,7 @@ describe("the first start", () => {
   );
 
   test("a wrong tap can be put right where it is seen", async () => {
-    const { phone, tap } = await open(new Phone());
+    const { phone, tap } = await openApp(new Phone());
     await tap("አማርኛ");
     expect(title()).toBe(am.signIn.title);
     await tap("English");
@@ -88,7 +58,7 @@ describe("the first start", () => {
 
 describe("signing in", () => {
   test("opens Home, with the loads, in the language chosen", async () => {
-    const { phone, tap, type } = await open(new Phone());
+    const { phone, tap, type } = await openApp(new Phone());
     await tap("አማርኛ");
     phone.server.next({ shipments: [aLoad()], driver: aProfile() });
     await type(am.signIn.phone, "0912345601");
@@ -161,18 +131,22 @@ describe("signing in", () => {
     expect(hidden()).toBe(false);
   });
 
-  test.each(["/", "/choose-pin", "/language", "/debug"])(
-    "a link to %s shows no load to someone who isn't signed in",
-    async (link) => {
-      const driver = await Driver.signedIn();
-      await driver.receive({ id: "load-1" });
-      await endSession(driver, null);
-      chooseLanguage(driver.db, "en");
-      await open(driver, link);
-      expect(screen.queryByText(/Hawassa/)).toBeNull();
-      if (link !== "/debug") expect(title()).toBe(en.signIn.ended);
-    },
-  );
+  test.each([
+    "/",
+    "/choose-pin",
+    "/language",
+    "/loads/load-1",
+    "/loads/load-1/messages",
+    "/debug",
+  ])("a link to %s shows no load to someone who isn't signed in", async (link) => {
+    const driver = await Driver.signedIn();
+    await driver.receive({ id: "load-1" });
+    await endSession(driver, null);
+    chooseLanguage(driver.db, "en");
+    await openApp(driver, link);
+    expect(screen.queryByText(/Hawassa/)).toBeNull();
+    if (link !== "/debug") expect(title()).toBe(en.signIn.ended);
+  });
 });
 
 describe("the PIN", () => {
@@ -269,7 +243,7 @@ describe("signed out", () => {
     [1, "Sign in to send 1 update"],
     [3, "Sign in to send 3 updates"],
   ])("from elsewhere, with %d waiting", async (waiting, words) => {
-    const kit = await open(await endedWith(waiting));
+    const kit = await openApp(await endedWith(waiting));
     expect(screen.getByText("Abebe")).toBeTruthy();
     kit.phone.server.refuse("/driver/sync", 401, "unauthorized");
     await kit.settle(() => kit.phone.sync.run("asked"));
@@ -282,7 +256,7 @@ describe("signed out", () => {
   test("by the driver: the next one reads whose the updates aren't", async () => {
     const driver = await endedWith(2);
     await endSession(driver, null, false);
-    await open(driver);
+    await openApp(driver);
     expect(title()).toBe(en.signIn.title);
     expect(screen.getByText(en.signIn.left)).toBeTruthy();
     expect(screen.getByLabelText(en.signIn.phone).props.value).toBe("");

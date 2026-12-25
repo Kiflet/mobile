@@ -1,5 +1,6 @@
 import type { useTranslation } from "react-i18next";
 
+import type { Message } from "@/data/messages";
 import { labelOf, type Config, type LabelKind } from "@/domain/config";
 import { clockOf, dayOf } from "@/domain/time";
 
@@ -20,6 +21,21 @@ export function whenWords(t: T, at: Date, now: Date): string {
     });
   }
   return t(`time.${day.kind}`, { clock });
+}
+
+/** When a load is due, in words, and whether that is past. */
+export function dueWords(t: T, eta: Date | null, now: Date) {
+  if (!eta) return { words: null, late: false };
+  const late = eta < now;
+  const when = whenWords(t, eta, now);
+  return { words: t(late ? "home.wasDue" : "home.due", { when }), late };
+}
+
+/** What the office wrote. What it did to a load is said in our words. */
+export function messageWords(t: T, message: Pick<Message, "kind" | "note" | "body">) {
+  const { kind, note, body } = message;
+  if (kind !== "cancelled" && kind !== "reopened") return body;
+  return [t(`home.${kind}`), note].filter(Boolean).join(" ");
 }
 
 /** The server's words for its codes, in the driver's language. */

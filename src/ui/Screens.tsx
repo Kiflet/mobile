@@ -68,6 +68,9 @@ export function Screens() {
         >
           <Stack.Protected {...only("index")}>
             <Stack.Screen name="index" />
+            <Stack.Screen name="loads/[id]/index" />
+            <Stack.Screen name="loads/[id]/report/[to]" />
+            <Stack.Screen name="loads/[id]/messages" />
           </Stack.Protected>
           <Stack.Protected {...only("language")}>
             <Stack.Screen name="language" />

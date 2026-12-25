@@ -12,10 +12,12 @@ export function Toaster() {
   const colors = useTheme();
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
-  const { toast, clear } = useToasts();
+  const { toast, clear, foot } = useToasts();
+  // The bar at the bottom covers the phone's own.
+  const above = Math.max(bottom, foot?.height ?? 0);
   return (
     <View
-      style={[styles.place, { bottom: bottom + size.padding }]}
+      style={[styles.place, { bottom: above + size.padding }]}
       pointerEvents="box-none"
       accessibilityLiveRegion="polite"
     >

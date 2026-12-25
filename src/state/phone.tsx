@@ -1,10 +1,19 @@
 import { sql } from "drizzle-orm";
-import { createContext, use, useSyncExternalStore, useMemo, type ReactNode } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useReducer,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
 import type { Work } from "@/actions/work";
 import type { Db } from "@/data/db";
+import { syncStateOf } from "@/data/meta";
 import { signedInDriver, type SessionWork } from "@/session/session";
 import type { Scheduler } from "@/sync/scheduler";
 
@@ -28,6 +37,8 @@ export interface AppPhone extends SessionWork {
   buzz(times: number): void;
   /** Opens the phone's dialler with the number; the driver makes the call. */
   dial(number: string): void;
+  /** Opens the first of these links that something on the phone can. */
+  open(links: string[]): void;
 }
 
 const PhoneContext = createContext<AppPhone | null>(null);
@@ -53,6 +64,21 @@ export function useLive<T>(read: (db: Db) => T): T {
   const { db, onChange } = usePhone();
   useSyncExternalStore(onChange, () => changes(db));
   return read(db);
+}
+
+/**
+ * The time by the server's clock, which due times are told by: the phone's may
+ * be wrong. Later every minute, on a screen left open.
+ */
+export function useServerTime(driverId: string): Date {
+  const { now } = usePhone();
+  const [, tick] = useReducer((minutes: number) => minutes + 1, 0);
+  useEffect(() => {
+    const everyMinute = setInterval(tick, 60_000);
+    return () => clearInterval(everyMinute);
+  }, []);
+  const offset = useLive((db) => syncStateOf(db, driverId).clockOffset);
+  return new Date(now().getTime() + offset);
 }
 
 export const useActivity = (): Activity => useStore(usePhone().activity);

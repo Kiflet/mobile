@@ -185,14 +185,6 @@ describe("the main move", () => {
     expect(phone.load()?.status).toBe("arrived");
     expect(screen.getByText("Too late to undo: it was already sent.")).toBeTruthy();
   });
-
-  test("that asks why isn't a single tap", async () => {
-    moves.delayed.unshift({ to: "issue", move: "issue" });
-    await open([{ ...onTheRoad, status: "delayed" }]);
-    moves.delayed.shift();
-    expect(screen.getByText("Adama")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "issue" })).toBeNull();
-  });
 });
 
 describe("news", () => {

@@ -11,7 +11,10 @@ import { useTranslation } from "react-i18next";
 import { AppText } from "./AppText";
 import { size, type, useTheme } from "./theme";
 
-type Props = Pick<TextInputProps, "autoComplete" | "keyboardType" | "maxLength"> & {
+type Props = Pick<
+  TextInputProps,
+  "autoComplete" | "keyboardType" | "maxLength" | "multiline"
+> & {
   label: string;
   value: string;
   onChange(value: string): void;
@@ -42,7 +45,7 @@ export function Field({ label, value, onChange, secret, problem, ...input }: Pro
           value={value}
           onChangeText={onChange}
           secureTextEntry={secret && !shown}
-          style={[styles.input, { color: colors.ink }]}
+          style={[styles.input, input.multiline && styles.lines, { color: colors.ink }]}
         />
         {secret && (
           <Pressable
@@ -87,6 +90,7 @@ const styles = StyleSheet.create({
     fontFamily: type.body.fontFamily,
     fontSize: 24,
   },
+  lines: { fontSize: 20, maxHeight: 160, paddingVertical: 12 },
   show: {
     minWidth: size.target,
     justifyContent: "center",

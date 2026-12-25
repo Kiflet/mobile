@@ -1,80 +1,70 @@
 import ChevronDown from "lucide-react-native/icons/chevron-down";
+import ChevronRight from "lucide-react-native/icons/chevron-right";
 import ChevronUp from "lucide-react-native/icons/chevron-up";
-import ChevronsUp from "lucide-react-native/icons/chevrons-up";
-import Clock from "lucide-react-native/icons/clock";
 import { useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import type { loadsOf } from "@/data/loads";
-import type { Config } from "@/domain/config";
-import { detailsOf } from "@/domain/details";
+import type { Load } from "@/data/loads";
+import { detailsOf, townOf } from "@/domain/details";
+import type { Move } from "@/domain/moves";
 
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
+import { Priority } from "./Priority";
 import { RoadSign } from "./RoadSign";
 import { Status } from "./Status";
 import { size, useTheme } from "./theme";
-import { whenWords, type Labels } from "./words";
-
-export type Load = ReturnType<typeof loadsOf>[number];
-type Move = Config["moves"][string][number];
+import { ToSend } from "./ToSend";
+import { dueWords, whenWords, type Labels } from "./words";
 
 type Props = {
   load: Load;
   label: Labels;
   /** The time by the server's clock. */
   now: Date;
+  onOpen(): void;
 };
-
-const townOf = (load: Load) => {
-  const { destination_city, destination_address } = detailsOf(load);
-  return destination_city || destination_address || load.ref;
-};
-
-/** When it is due, and whether that is past. */
-function useDue({ load, now }: Pick<Props, "load" | "now">) {
-  const { t } = useTranslation();
-  if (!load.eta) return { words: null, late: false };
-  const late = load.eta < now;
-  const when = whenWords(t, load.eta, now);
-  return { words: t(late ? "home.wasDue" : "home.due", { when }), late };
-}
 
 /** A load on the road: where to, by when, and the one thing to do next. */
 export function RoadCard(props: Props & { main: Move | null; onMove(to: string): void }) {
-  const { load, label, main, onMove } = props;
-  const due = useDue(props);
+  const { load, label, now, main, onOpen, onMove } = props;
+  const { t } = useTranslation();
+  const due = dueWords(t, load.eta, now);
   return (
-    <View>
-      <RoadSign town={townOf(load)} due={due.words} late={due.late} />
-      <Card style={styles.underSign}>
-        <View style={styles.row}>
-          <Status code={load.status} label={label("status", load.status)} />
-          <AppText variant="heading">{load.ref}</AppText>
+    <Card style={styles.road}>
+      <Pressable accessibilityRole="button" onPress={onOpen}>
+        <RoadSign town={townOf(load)} due={due.words} late={due.late} />
+        <View style={styles.underSign}>
+          <View style={styles.row}>
+            <Status code={load.status} label={label("status", load.status)} />
+            <Ref load={load} />
+          </View>
+          {load.pending && <ToSend />}
         </View>
-        {load.pending && <ToSend />}
-        {main && (
+      </Pressable>
+      {main && (
+        <View style={styles.move}>
           <Button
             look="main"
             label={label("move", main.move)}
             onPress={() => onMove(main.to)}
           />
-        )}
-      </Card>
-    </View>
+        </View>
+      )}
+    </Card>
   );
 }
 
 /** A load waiting for its driver to set off. */
-export function NextRow(props: Props) {
-  const { load, label } = props;
-  const due = useDue(props);
+export function NextRow({ load, label, now, onOpen }: Props) {
+  const { t } = useTranslation();
+  const due = dueWords(t, load.eta, now);
   const { consignee_name, customer_name } = detailsOf(load);
   return (
-    <View accessible style={styles.item}>
+    <Pressable accessibilityRole="button" onPress={onOpen} style={styles.item}>
       <Where load={load} />
       <AppText color="mute">{consignee_name || customer_name}</AppText>
       {due.words && (
@@ -84,22 +74,20 @@ export function NextRow(props: Props) {
       )}
       <View style={styles.marks}>
         <Status code={load.status} label={label("status", load.status)} />
-        {load.priority !== "normal" && (
-          <View style={styles.mark}>
-            <Icon of={ChevronsUp} size={18} />
-            <AppText variant="secondary" style={[styles.bold, styles.shrink]}>
-              {label("priority", load.priority)}
-            </AppText>
-          </View>
-        )}
+        <Priority code={load.priority} label={label} />
         {load.pending && <ToSend />}
       </View>
-    </View>
+    </Pressable>
   );
 }
 
+type DoneProps = Pick<Props, "label" | "now"> & {
+  loads: Load[];
+  onOpen(load: Load): void;
+};
+
 /** The week's finished loads, folded away until the driver wants them. */
-export function DoneList({ loads, label, now }: Omit<Props, "load"> & { loads: Load[] }) {
+export function DoneList({ loads, label, now, onOpen }: DoneProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
@@ -113,7 +101,12 @@ export function DoneList({ loads, label, now }: Omit<Props, "load"> & { loads: L
       {open && (
         <Rows>
           {loads.map((load) => (
-            <View accessible key={load.id} style={styles.item}>
+            <Pressable
+              accessibilityRole="button"
+              key={load.id}
+              onPress={() => onOpen(load)}
+              style={styles.item}
+            >
               <Where load={load} />
               <View style={styles.row}>
                 <Status code={load.status} label={label("status", load.status)} />
@@ -121,7 +114,7 @@ export function DoneList({ loads, label, now }: Omit<Props, "load"> & { loads: L
                   {whenWords(t, load.deliveredAt ?? load.updatedAt, now)}
                 </AppText>
               </View>
-            </View>
+            </Pressable>
           ))}
         </Rows>
       )}
@@ -134,20 +127,17 @@ function Where({ load }: { load: Load }) {
   return (
     <View style={styles.row}>
       <AppText style={styles.town}>{t("home.to", { town: townOf(load) })}</AppText>
-      <AppText variant="heading">{load.ref}</AppText>
+      <Ref load={load} />
     </View>
   );
 }
 
-/** The driver changed it, and the office doesn't know yet. */
-function ToSend() {
-  const { t } = useTranslation();
+/** Its reference, and that there is more to see. */
+function Ref({ load }: { load: Load }) {
   return (
-    <View style={styles.mark}>
-      <Icon of={Clock} size={18} color="mute" />
-      <AppText variant="secondary" color="mute" style={styles.shrink}>
-        {t("home.toSend")}
-      </AppText>
+    <View style={styles.ref}>
+      <AppText variant="heading">{load.ref}</AppText>
+      <Icon of={ChevronRight} size={22} color="mute" />
     </View>
   );
 }
@@ -167,7 +157,10 @@ export function Rows({ children }: { children: ReactNode[] }) {
 }
 
 const styles = StyleSheet.create({
-  underSign: { borderTopLeftRadius: 0, borderTopRightRadius: 0 },
+  road: { padding: 0 },
+  underSign: { padding: size.padding, paddingBottom: 0, gap: size.gap },
+  move: { paddingHorizontal: size.padding, paddingBottom: size.padding },
+  ref: { flexDirection: "row", alignItems: "center", gap: size.grid },
   row: {
     flexDirection: "row",
     alignItems: "center",
@@ -181,7 +174,6 @@ const styles = StyleSheet.create({
     gap: size.gap + size.grid,
     marginTop: size.grid,
   },
-  mark: { flexDirection: "row", alignItems: "center", gap: size.grid, flexShrink: 1 },
   town: { fontSize: 21, lineHeight: 30, fontWeight: "600", flex: 1 },
   item: { minHeight: size.row, padding: size.padding, gap: 2 },
   bold: { fontWeight: "600" },
