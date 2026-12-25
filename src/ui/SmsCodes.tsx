@@ -5,8 +5,10 @@ import type { Work } from "@/actions/work";
 import { configOf } from "@/data/config";
 import { loadsOf } from "@/data/loads";
 import { getMeta } from "@/data/meta";
+import { smsNumberOf } from "@/data/sms";
 import { townOf } from "@/domain/details";
 import { sortLoads } from "@/domain/home";
+import { smsFor } from "@/domain/sms";
 import { useLive } from "@/state/phone";
 
 import { AppText } from "./AppText";
@@ -23,15 +25,15 @@ export const SmsCodes = () => <ForDriver show={SmsCodesOf} />;
 
 function SmsCodesOf({ work: { driverId } }: { work: Work }) {
   const { t, i18n } = useTranslation();
-  const { config, profile, loads } = useLive((db) => ({
+  const { config, number, profile, loads } = useLive((db) => ({
     config: configOf(db),
+    number: smsNumberOf(db, driverId),
     profile: getMeta(db, `profile:${driverId}`),
     loads: loadsOf(db, driverId).filter((load) => load.removedReason === null),
   }));
   const label = labels(config, i18n.language);
   const { road, next } = sortLoads(config, loads);
   const mine = [...road, ...next];
-  const number = profile?.sms_number || config.sms_number;
   const codes = Object.entries(config.sms_commands).sort(([, a], [, b]) =>
     a.localeCompare(b),
   );
@@ -49,11 +51,11 @@ function SmsCodesOf({ work: { driverId } }: { work: Work }) {
               {t("report.about", { ref: load.ref, town: townOf(load) })}
             </AppText>
             <Rows>
-              {codes.map(([status, text]) => (
+              {codes.map(([status]) => (
                 <RowFact
                   key={status}
                   label={label("move", status)}
-                  value={text.replace("{ref}", load.ref)}
+                  value={smsFor(config, status, load.ref) ?? ""}
                 />
               ))}
             </Rows>

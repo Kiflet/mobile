@@ -49,6 +49,7 @@ export function waitingFor(db: Db, driverId: string, shipmentId?: string): Outbo
       payload: outbox.payload,
       recordedAt: outbox.recordedAt,
       sendAfter: outbox.sendAfter,
+      sms: outbox.sms,
     })
     .from(outbox)
     .where(shipmentId ? ofLoad(driverId, shipmentId) : eq(outbox.driverId, driverId))

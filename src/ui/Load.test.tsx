@@ -1,9 +1,12 @@
+import { router } from "expo-router";
 import { fireEvent, screen } from "expo-router/testing-library";
 import { Keyboard } from "react-native";
 
+import { move } from "@/actions/move";
 import { unseenMessages } from "@/data/messages";
 import { getMeta, setMeta } from "@/data/meta";
 import { waitingFor } from "@/data/outbox";
+import { outbox } from "@/data/schema";
 import { resources, type Language } from "@/i18n";
 import { chooseLanguage } from "@/session/language";
 import { useToasts } from "@/state/toast";
@@ -69,6 +72,84 @@ const lastMove = (phone: Driver) => waitingFor(phone.db, "driver-1", "load-1").a
 afterEach(() => {
   jest.restoreAllMocks();
   useToasts.setState({ toast: null, foot: null });
+});
+
+describe("a move that found no data", () => {
+  const sms_commands = {
+    in_transit: "ET {ref} 1",
+    arrived: "ET {ref} 3",
+    issue: "ET {ref} 5",
+  };
+  const texts = (phone: { opened: string[][] }) =>
+    phone.opened.map(([link]) => decodeURIComponent(link!));
+
+  /** The load's screen, with no data since the phone's first sync. */
+  async function openOffline(status = "in_transit") {
+    const app = await open({ status });
+    const { phone, settle } = app;
+    const { config } = getMeta(phone.db, "config")!;
+    const known = { ...(config as object), sms_commands };
+    await settle(() => {
+      setMeta(phone.db, "config", { etag: null, config: known });
+      phone.server.interrupt("/driver/sync", () => {
+        throw new TypeError("Network request failed");
+      });
+    });
+    return app;
+  }
+  const minutes = (n: number) => n * 60_000;
+
+  test("is offered by SMS after 15 minutes, and stays to be sent", async () => {
+    const { phone, tap, settle } = await openOffline();
+    jest.spyOn(phone.sync, "run").mockResolvedValue();
+    await tap("I've arrived");
+    expect(button(en.sms.send)).toBeNull();
+    await settle(() => phone.wait(minutes(15)));
+    await settle(() => jest.advanceTimersByTime(minutes(1)));
+    expect(shown(/^“Arrived” hasn't reached the office/)).toBe(true);
+
+    await tap(en.sms.send);
+    expect(texts(phone)).toEqual(["sms:6060?body=ET 7K3M 3"]);
+    expect(shown(/^A text message for “Arrived” is written/)).toBe(true);
+    expect(button(en.sms.notNow)).toBeNull();
+    expect(phone.waiting).toBe(1);
+    await tap(en.sms.again);
+    expect(texts(phone)).toHaveLength(2);
+  });
+
+  test("goes with its reason, or the driver's words when it is another", async () => {
+    const { phone, settle, tap } = await openOffline();
+    const issue = { shipmentId: "load-1", to: "issue", place: null };
+    await settle(() => {
+      move(phone, { ...issue, reason: "accident" });
+      phone.wait(minutes(16));
+    });
+    await tap(en.sms.send);
+    await settle(() => {
+      phone.db.delete(outbox).run();
+      move(phone, { ...issue, reason: "other", note: "A burst wheel" });
+      phone.wait(minutes(16));
+      phone.addLoad({ id: "another" });
+    });
+    await tap(en.sms.send);
+    expect(texts(phone)).toEqual([
+      "sms:6060?body=ET 7K3M 5 Accident",
+      "sms:6060?body=ET 7K3M 5 A burst wheel",
+    ]);
+  });
+
+  test("can be left for later, and is still in the list of what waits", async () => {
+    const { phone, settle, tap } = await openOffline();
+    await settle(() => {
+      move(phone, { shipmentId: "load-1", to: "arrived", place: null });
+      phone.wait(minutes(16));
+    });
+    await tap(en.sms.notNow);
+    expect(button(en.sms.send)).toBeNull();
+    await settle(() => router.navigate("/sending"));
+    await tap(en.sms.send);
+    expect(texts(phone)).toEqual(["sms:6060?body=ET 7K3M 3"]);
+  });
 });
 
 describe("a load", () => {

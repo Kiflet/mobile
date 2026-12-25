@@ -41,6 +41,8 @@ export type OutboxItem = OutboxEntry & {
   shipmentId: string;
   recordedAt: Date;
   sendAfter: Date | null;
+  /** What the driver did when offered to send it by SMS (domain/sms.ts). */
+  sms: "opened" | "declined" | null;
 };
 
 /** How long the driver has to undo a move, which isn't sent before. */

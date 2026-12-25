@@ -6,6 +6,8 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
 import { conversationOf } from "@/data/messages";
+import { syncStateOf } from "@/data/meta";
+import { smsOffers } from "@/data/sms";
 import { isFinished } from "@/domain/config";
 import { detailsOf, townOf, wayTo, weightOf, type Details } from "@/domain/details";
 import { buttonsFor, reasonsFor } from "@/domain/moves";
@@ -21,6 +23,7 @@ import { Plate } from "./Plate";
 import { Priority } from "./Priority";
 import { RoadSign } from "./RoadSign";
 import { Status } from "./Status";
+import { SmsOfferCard } from "./SmsOffer";
 import { size, useTheme } from "./theme";
 import { ToSend } from "./ToSend";
 import { useMoves } from "./useMoves";
@@ -41,6 +44,10 @@ function LoadOf(props: OfLoad) {
   const over = isFinished(config, load.status);
   const due = over ? { words: null, late: false } : dueWords(t, load.eta, now);
   const { main, others } = buttonsFor(config, load.status);
+  const { offer, clockOffset } = useLive((db) => ({
+    offer: smsOffers(db, work.driverId, phone.now(), load.id)[0],
+    clockOffset: syncStateOf(db, work.driverId).clockOffset,
+  }));
   const way = wayTo(details);
   const when = (time: string | Date) => whenWords(t, new Date(time), now);
 
@@ -82,6 +89,12 @@ function LoadOf(props: OfLoad) {
         <Priority code={load.priority} label={label} />
         {load.pending && <ToSend />}
       </View>
+      {offer && (
+        <SmsOfferCard
+          {...{ work, offer, label }}
+          when={when(new Date(offer.move.recordedAt.getTime() + clockOffset))}
+        />
+      )}
       {!over && way.length > 0 && (
         <Button
           icon={Navigation}

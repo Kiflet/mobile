@@ -67,6 +67,8 @@ export const outbox = sqliteTable(
     sendAfter: time("send_after"),
     attempts: integer("attempts").notNull().default(0),
     lastError: text("last_error"),
+    /** What the driver did when offered to send the move by SMS. */
+    sms: text("sms", { enum: ["opened", "declined"] }),
   },
   (t) => [index("outbox_load").on(t.driverId, t.shipmentId, t.seq)],
 );

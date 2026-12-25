@@ -21,4 +21,5 @@ export const migrations: readonly (readonly string[])[] = [
     "ALTER TABLE `notices` ADD `kind` text;",
     "ALTER TABLE `shipments` ADD `removed_reason` text;",
   ],
+  ["ALTER TABLE `outbox` ADD `sms` text;"],
 ];

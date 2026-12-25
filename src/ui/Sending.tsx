@@ -5,6 +5,7 @@ import type { Work } from "@/actions/work";
 import { configOf } from "@/data/config";
 import { dataUsed } from "@/data/diag";
 import { getMeta, syncStateOf } from "@/data/meta";
+import { smsOffers } from "@/data/sms";
 import { waitingOf, type Waiting } from "@/data/waiting";
 import { sendingOf } from "@/domain/home";
 import { useActivity, useLive, usePhone, useServerTime } from "@/state/phone";
@@ -15,6 +16,7 @@ import { ForDriver } from "./ForDriver";
 import { CallOffice } from "./News";
 import { Page } from "./Page";
 import { Rows } from "./Rows";
+import { SendBySms } from "./SmsOffer";
 import { size } from "./theme";
 import { labels, sizeWords, whenWords } from "./words";
 
@@ -22,15 +24,17 @@ import { labels, sizeWords, whenWords } from "./words";
 // (docs/design.md, section 8).
 export const Sending = () => <ForDriver show={SendingOf} />;
 
-function SendingOf({ work: { driverId } }: { work: Work }) {
+function SendingOf({ work }: { work: Work }) {
+  const { driverId } = work;
   const { t, i18n } = useTranslation();
   const phone = usePhone();
   const activity = useActivity();
   const now = useServerTime(driverId);
-  const { config, state, waiting, used, profile } = useLive((db) => ({
+  const { config, state, waiting, offers, used, profile } = useLive((db) => ({
     config: configOf(db),
     state: syncStateOf(db, driverId),
     waiting: waitingOf(db, driverId),
+    offers: smsOffers(db, driverId, phone.now()),
     used: dataUsed(db, now).today,
     profile: getMeta(db, `profile:${driverId}`),
   }));
@@ -71,29 +75,35 @@ function SendingOf({ work: { driverId } }: { work: Work }) {
       {why === "paused" && <CallOffice number={profile?.office_phone ?? ""} />}
       {n > 0 && (
         <Rows>
-          {waiting.map((item) => (
-            <View accessible key={item.clientId} style={styles.item}>
-              <View style={styles.what}>
-                <AppText style={styles.bold}>{whatIs(item)}</AppText>
-                {item.kind === "status" && item.payload.reason !== "" && (
-                  <AppText>{label("reason", item.payload.reason)}</AppText>
-                )}
-                {item.kind === "message" && (
-                  <AppText numberOfLines={2}>{item.payload.text}</AppText>
-                )}
-                {item.files > 0 && (
-                  <AppText color="mute">
-                    {t("queue.files", {
-                      sent: String(item.filesSent),
-                      all: String(item.files),
-                    })}
-                  </AppText>
-                )}
-                {item.ref !== "" && <AppText color="mute">{item.ref}</AppText>}
+          {waiting.map((item) => {
+            const offer = offers.find(({ move }) => move.clientId === item.clientId);
+            return (
+              <View key={item.clientId} style={styles.row}>
+                <View accessible style={styles.item}>
+                  <View style={styles.what}>
+                    <AppText style={styles.bold}>{whatIs(item)}</AppText>
+                    {item.kind === "status" && item.payload.reason !== "" && (
+                      <AppText>{label("reason", item.payload.reason)}</AppText>
+                    )}
+                    {item.kind === "message" && (
+                      <AppText numberOfLines={2}>{item.payload.text}</AppText>
+                    )}
+                    {item.files > 0 && (
+                      <AppText color="mute">
+                        {t("queue.files", {
+                          sent: String(item.filesSent),
+                          all: String(item.files),
+                        })}
+                      </AppText>
+                    )}
+                    {item.ref !== "" && <AppText color="mute">{item.ref}</AppText>}
+                  </View>
+                  <AppText color="mute">{when(item.recordedAt.getTime())}</AppText>
+                </View>
+                {offer && <SendBySms {...{ work, offer, label }} />}
               </View>
-              <AppText color="mute">{when(item.recordedAt.getTime())}</AppText>
-            </View>
-          ))}
+            );
+          })}
         </Rows>
       )}
       <View>
@@ -110,13 +120,13 @@ function SendingOf({ work: { driverId } }: { work: Work }) {
 
 const styles = StyleSheet.create({
   words: { gap: size.grid },
+  row: { padding: size.padding, gap: size.gap + size.grid },
   // The time goes under the rest when both don't fit side by side.
   item: {
     flexDirection: "row",
     flexWrap: "wrap",
     justifyContent: "space-between",
     columnGap: size.padding,
-    padding: size.padding,
   },
   what: { flexGrow: 1, flexShrink: 1, flexBasis: 150 },
   bold: { fontWeight: "600" },
