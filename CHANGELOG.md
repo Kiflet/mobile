@@ -48,6 +48,22 @@ What changed in each release, newest first.
   real schema in Node, bring every past schema to today's, and refuse a
   migration that an older version of the app couldn't live with. CI checks
   the database on the emulator too.
+- **Sign-in and the sync engine** (the rest of M2), on `@kiflet/api`. Sign-in
+  by phone and PIN, a new PIN, a forgotten one by SMS code; the token in
+  SecureStore. The sync sends what waits, gzipped and in each load's order,
+  and takes what changed: a lost answer, a slow clock, no signal, a request
+  too big, a suspended company, a session ended elsewhere or two syncs at
+  once lose nothing. A load taken away stays while it has a delivery draft or
+  updates not yet sent, and the driver is told why it went. A delivery's
+  photos and signature are uploaded first (the sending half of M5's uploads).
+  It runs after each action, when the network comes back, when the app is
+  opened, and when the last run said to.
+- **A debug screen,** `kiflet://debug`, in every build but the store's: sign
+  in, see the loads, move one, send, and what the engine noted. In English
+  only.
+- **The engine against the real backend** (`npm run conformance`): nightly,
+  and on a pull request that changes it, 13 cases against the published image
+  of a pinned commit, the conformance gate of `docs/migration.md` among them.
 
 ### Changed
 

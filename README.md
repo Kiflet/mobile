@@ -17,10 +17,10 @@ Kiflet is three repositories:
 ## Status
 
 Started. The app opens to an empty Home, in both languages and both
-themes (milestone M1 of [`docs/migration.md`](docs/migration.md)). Its
-database and what a driver can do offline are built and tested, without
-screens yet; sign-in and the sync engine come next (M2). Drivers use the PWA served by
-Kiflet/backend at `/driver/`, frozen since 2026-11-19 except for fixes and
+themes. Under it, its database, what a driver can do offline, sign-in and
+the sync engine are built, and pass against the real backend (milestone M2
+of [`docs/migration.md`](docs/migration.md)); the screens come next (M3).
+Drivers use the PWA served by Kiflet/backend at `/driver/`, frozen since 2026-11-19 except for fixes and
 what the pilot needs. The backend goes first: this app is built on its
 API, `/api/v1`, through the `@kiflet/api` package generated from its
 specification.
@@ -38,9 +38,16 @@ specification.
 
 ## Running it
 
-You need Node 22 or later.
+You need Node 22 or later, and a GitHub token that may read packages
+(`read:packages`), for `@kiflet/api`. In your own `~/.npmrc`, never in this
+folder's:
+
+```
+//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}
+```
 
 ```bash
+export NODE_AUTH_TOKEN=...   # with the GitHub CLI: $(gh auth token)
 npm ci
 npm run lint && npm run format:check && npm run typecheck && npm test
 npm run check:manifest   # the permissions Android is told about
@@ -58,3 +65,22 @@ Android SDK and Java 17, `npx expo run:android` builds one and installs it
 on the phone plugged in. Without them, Expo's servers build it
 (`eas build --profile development`), once the organization has an account
 (`docs/migration.md`, M0).
+
+## Against the backend
+
+The sync engine's own tests use a fake API. These run it against the real
+one, with the demo company:
+
+```bash
+(cd ../backend && make clients-up)   # http://localhost:8080
+npm run conformance                  # KIFLET_URL for another address
+(cd ../backend && make clients-down)
+```
+
+They change that company's data and suspend it for a moment, so never point
+them at a server someone uses. CI runs them every night against the commit
+named in `.github/workflows/conformance.yml`.
+
+To try the engine by hand, build the app with `KIFLET_API_URL` set to a
+backend the phone can reach over HTTPS, and open `kiflet://debug`: sign in,
+move a load without a signal, send.

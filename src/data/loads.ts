@@ -15,3 +15,13 @@ export function loadOf(db: Db, driverId: string, id: string) {
     .get();
   return load && effective(load, waitingFor(db, driverId, id));
 }
+
+/** Every load of the driver's on the phone, as they see it. */
+export function loadsOf(db: Db, driverId: string) {
+  return db
+    .select({ id: shipments.id })
+    .from(shipments)
+    .where(eq(shipments.driverId, driverId))
+    .all()
+    .flatMap(({ id }) => loadOf(db, driverId, id) ?? []);
+}

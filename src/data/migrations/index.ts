@@ -16,4 +16,9 @@ export const migrations: readonly (readonly string[])[] = [
     "CREATE TABLE `shipments` (\n\t`driver_id` text NOT NULL,\n\t`id` text NOT NULL,\n\t`tracking_number` text NOT NULL,\n\t`ref` text NOT NULL,\n\t`status` text NOT NULL,\n\t`status_reason` text,\n\t`priority` text NOT NULL,\n\t`eta` integer,\n\t`delivered_at` integer,\n\t`updated_at` integer NOT NULL,\n\t`json` text NOT NULL,\n\tPRIMARY KEY(`driver_id`, `id`)\n);",
     "CREATE TABLE `usage` (\n\t`day` text PRIMARY KEY NOT NULL,\n\t`bytes_up` integer DEFAULT 0 NOT NULL,\n\t`bytes_down` integer DEFAULT 0 NOT NULL\n);",
   ],
+  [
+    "ALTER TABLE `messages` ADD `tracking_number` text;",
+    "ALTER TABLE `notices` ADD `kind` text;",
+    "ALTER TABLE `shipments` ADD `removed_reason` text;",
+  ],
 ];

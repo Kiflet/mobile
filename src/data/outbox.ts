@@ -1,4 +1,4 @@
-import { and, asc, eq, max } from "drizzle-orm";
+import { and, asc, count, eq, max } from "drizzle-orm";
 
 import type { OutboxEntry, OutboxItem } from "@/domain/outbox";
 
@@ -51,4 +51,10 @@ export function waitingFor(db: Db, driverId: string, shipmentId: string): Outbox
     .where(ofLoad(driverId, shipmentId))
     .orderBy(asc(outbox.seq))
     .all() as OutboxItem[];
+}
+
+/** How many things the driver did that the server hasn't answered for. */
+export function waitingCount(db: Db, driverId: string): number {
+  const mine = eq(outbox.driverId, driverId);
+  return db.select({ n: count() }).from(outbox).where(mine).get()?.n ?? 0;
 }

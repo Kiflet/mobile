@@ -22,9 +22,9 @@ Expo, TypeScript, Android first.
 
 ## State
 
-The app opens to a Home with no loads (M1). Under it are the database and the
-driver's actions (M2, steps 1 and 3), which no screen uses yet; sign-in and
-the sync engine come next. Until it ships, the PWA in Kiflet/backend
+The app opens to a Home with no loads (M1). Under it are the database, the
+driver's actions, sign-in, uploads and the sync engine (M2), which only the
+debug screen uses (`kiflet://debug`); the screens come next (M3). Until it ships, the PWA in Kiflet/backend
 is what drivers use, and it is the reference for how each screen must behave, except where
 `docs/design.md` says otherwise. The PWA has been frozen since
 2026-11-19: it gets fixes, and only what the pilot needs.
@@ -32,10 +32,11 @@ is what drivers use, and it is the reference for how each screen must behave, ex
 ## Working on it
 
 ```bash
-npm ci
+npm ci                   # @kiflet/api needs a GitHub token (README.md)
 npm run lint && npm run format:check && npm run typecheck && npm test
 npm run check:manifest   # the permissions Android is told about
 npm run doctor           # the versions the Expo SDK works with
+npm run conformance      # the sync engine against a running backend (README.md)
 ```
 
 - `app/` holds the routes (expo-router) and nothing else; what they show and
@@ -54,9 +55,15 @@ npm run doctor           # the versions the Expo SDK works with
   writes the migration. Migrations only add (tables, nullable columns): a
   rolled-back update must still open the database. Never edit one that has
   shipped.
-- `src/actions`, `src/data`, `src/domain` and `src/sync` import no React and
-  no Expo module (lint checks). They run in Node, in the tests, on the real
-  schema (`test/phone.ts`).
+- `src/actions`, `src/api`, `src/data`, `src/domain`, `src/session`,
+  `src/sync` and `src/uploads` import no React and no Expo module (lint
+  checks). They run in Node, in the tests, on the real schema
+  (`test/phone.ts`); what they need of the phone comes from
+  `src/platform/phone.ts`.
+- A change to what the sync sends or applies gets a test on the fake API
+  (`test/server.ts`), and one in `test/conformance` when the backend's
+  answer matters.
+- Screens read with `useLive` and act with `useWork` (`src/state/phone.tsx`).
 - Colours, type and sizes come from `src/ui/theme.ts`, never from a screen.
 
 ## Rules

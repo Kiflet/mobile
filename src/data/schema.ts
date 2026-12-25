@@ -41,6 +41,12 @@ export const shipments = sqliteTable(
     deliveredAt: time("delivered_at"),
     updatedAt: time("updated_at").notNull(),
     json: text("json", { mode: "json" }).$type<unknown>().notNull(),
+    /**
+     * Why the office took the load off the driver, on one the phone still
+     * keeps: it has a delivery draft or something not yet sent. Null on every
+     * other load.
+     */
+    removedReason: text("removed_reason"),
   },
   (t) => [primaryKey({ columns: [t.driverId, t.id] })],
 );
@@ -123,6 +129,8 @@ export const messages = sqliteTable(
     driverId: text("driver_id").notNull(),
     id: text("id").notNull(),
     shipmentId: text("shipment_id"),
+    /** The load may have left the phone before its message does. */
+    trackingNumber: text("tracking_number"),
     kind: text("kind"),
     /** Who in the office wrote it; null for the driver's own. */
     from: text("from"),
@@ -134,12 +142,16 @@ export const messages = sqliteTable(
   (t) => [primaryKey({ columns: [t.driverId, t.id] })],
 );
 
-/** What the server refused, shown until the driver dismisses it. */
+/** What the driver must be told, shown until they dismiss it. */
 export const notices = sqliteTable("notices", {
+  /** The refused item's client_id, or `removed:` and the load. */
   id: text("id").primaryKey(),
   driverId: text("driver_id").notNull(),
   shipmentRef: text("shipment_ref"),
+  /** Its words are the config's labels of this kind and code. */
+  kind: text("kind", { enum: ["refusal", "removal"] }),
   code: text("code").notNull(),
+  /** The server's own words, for a code the app doesn't know. */
   message: text("message"),
   at: time("at").notNull(),
 });

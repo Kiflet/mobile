@@ -1,0 +1,74 @@
+# The sync engine against the real backend (README.md, "Against the backend"):
+# every night, and on a pull request that changes what it runs. The backend is
+# the published image of one commit; take a newer one by changing BACKEND.
+name: Conformance
+
+on:
+  schedule:
+    - cron: "17 1 * * *" # 04:17 in Addis Ababa
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/conformance.yml
+      - jest.conformance.config.js
+      - package-lock.json
+      - src/actions/**
+      - src/api/**
+      - src/data/**
+      - src/domain/**
+      - src/session/**
+      - src/sync/**
+      - src/uploads/**
+      - test/**
+
+permissions:
+  contents: read
+  # @kiflet/api, and the images of the backend and its sandbox: the settings
+  # of each package must let this repository read it.
+  packages: read
+
+concurrency:
+  group: conformance-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  BACKEND: 5b9f6091e7c7cd3f7e84a6813d9cd45a0efb1913
+
+jobs:
+  conformance:
+    name: The sync engine and the backend
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: The backend's compose file
+        uses: actions/checkout@v7
+        with:
+          repository: Kiflet/backend
+          ref: ${{ env.BACKEND }}
+          path: backend
+          sparse-checkout: deployments/clients
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: "@kiflet"
+      - run: npm ci
+        env:
+          NODE_AUTH_TOKEN: ${{ github.token }}
+      - name: Start the backend with the demo company
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          echo "KIFLET_TAG=sha-${BACKEND:0:7}" >> "$GITHUB_ENV"
+          export KIFLET_TAG="sha-${BACKEND:0:7}"
+          docker compose -f backend/deployments/clients/compose.yml up -d --wait --wait-timeout 300
+      - run: npm run conformance -- --ci
+      - name: What the backend said
+        if: failure()
+        run: docker compose -f backend/deployments/clients/compose.yml logs --no-color --tail 200

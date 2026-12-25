@@ -14,6 +14,8 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
     ignore:
+      # Taken by hand, with the change that needs it.
+      - dependency-name: "@kiflet/api"
       # The Expo SDK names the versions of these that work together: they
       # move with it, by hand (`npx expo install --fix`), one SDK at a time.
       - dependency-name: "expo*"

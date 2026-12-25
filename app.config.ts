@@ -4,6 +4,9 @@ import type { ExpoConfig } from "expo/config";
 // this only if Kiflet holds kiflet.et (docs/migration.md, M0).
 const id = "et.kiflet.driver";
 
+// Where the backend is; a build for trying the app out can name another.
+const apiUrl = process.env.KIFLET_API_URL ?? "https://app.kiflet.et";
+
 const barlow = "node_modules/@expo-google-fonts/barlow";
 const condensed = "node_modules/@expo-google-fonts/barlow-condensed";
 
@@ -52,6 +55,8 @@ const config: ExpoConfig = {
       // neither of which the app uses.
       "android.permission.USE_BIOMETRIC",
       "android.permission.USE_FINGERPRINT",
+      // NetInfo's, for the Wi-Fi's name and strength, which the app never asks.
+      "android.permission.ACCESS_WIFI_STATE",
       "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE",
     ],
   },
@@ -131,6 +136,12 @@ const config: ExpoConfig = {
     "expo-notifications",
   ],
   experiments: { typedRoutes: true },
+  extra: {
+    apiUrl,
+    // The sync engine's debug screen (src/ui/Debug.tsx), in every build but
+    // the store's.
+    debugScreen: process.env.EAS_BUILD_PROFILE !== "production",
+  },
 };
 
 export default config;
