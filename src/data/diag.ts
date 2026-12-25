@@ -1,4 +1,6 @@
-import { desc, lte, sql } from "drizzle-orm";
+import { desc, like, lte, sql, sum } from "drizzle-orm";
+
+import { dateOf } from "@/domain/time";
 
 import type { Db } from "./db";
 import { diagLog, usage } from "./schema";
@@ -24,7 +26,7 @@ export function note(db: Db, at: Date, kind: string, detail?: string): void {
 /** Adds to the data the app used on this day. */
 export function countBytes(db: Db, now: Date, up: number, down: number): void {
   db.insert(usage)
-    .values({ day: now.toISOString().slice(0, 10), bytesUp: up, bytesDown: down })
+    .values({ day: dateOf(now), bytesUp: up, bytesDown: down })
     .onConflictDoUpdate({
       target: usage.day,
       set: {
@@ -33,4 +35,18 @@ export function countBytes(db: Db, now: Date, up: number, down: number): void {
       },
     })
     .run();
+}
+
+/** The bytes the app sent and received today, and this month. */
+export function dataUsed(db: Db, now: Date): { today: number; month: number } {
+  const day = dateOf(now);
+  const during = (days: string) => {
+    const used = db
+      .select({ up: sum(usage.bytesUp), down: sum(usage.bytesDown) })
+      .from(usage)
+      .where(like(usage.day, `${days}%`))
+      .get();
+    return Number(used?.up ?? 0) + Number(used?.down ?? 0);
+  };
+  return { today: during(day), month: during(day.slice(0, 7)) };
 }

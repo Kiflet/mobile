@@ -39,6 +39,11 @@ export interface AppPhone extends SessionWork {
   dial(number: string): void;
   /** Opens the first of these links that something on the phone can. */
   open(links: string[]): void;
+  /** What Kiflet keeps on the phone, in KB. */
+  storageKb(): number;
+  /** The app's own version. */
+  appVersion: string;
+  deleteFiles(uris: string[]): void;
 }
 
 const PhoneContext = createContext<AppPhone | null>(null);

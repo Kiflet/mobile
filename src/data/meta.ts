@@ -59,6 +59,9 @@ export interface ChosenLanguage {
   fresh: boolean;
 }
 
+/** The colours the app is in: the phone's setting, or always one of them. */
+export type Look = "phone" | "day" | "night";
+
 /** Every key of `meta`, and what it holds, as JSON. */
 interface Values {
   device_id: string;
@@ -67,10 +70,16 @@ interface Values {
   /** Who was signed in last, when nobody is; `ended` when it wasn't they who left. */
   last_driver: { id: string; ended: boolean };
   language: ChosenLanguage;
+  look: Look;
   config: { etag: string | null; config: unknown };
   lease: { holder: string; until: number };
   [profile: `profile:${string}`]: Profile;
   [sync: `sync:${string}`]: SyncState;
+  /**
+   * When a driver whose rows are still on the phone was first found to have
+   * left it to another, by the server's clock.
+   */
+  [left: `left:${string}`]: number;
   /** Where the driver's next sync carries on from. Never read, only sent back. */
   [cursor: `cursor:${string}`]: { schema: number; cursor: string };
 }

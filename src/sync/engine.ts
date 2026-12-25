@@ -4,6 +4,7 @@ import { ApiError, NoAnswer } from "@/api/errors";
 import { configOf } from "@/data/config";
 import type { Db } from "@/data/db";
 import { note } from "@/data/diag";
+import { forgetLongGone } from "@/data/forget";
 import {
   changeSyncState,
   getMeta,
@@ -98,7 +99,10 @@ export async function runSync(work: SyncWork, why: Why): Promise<Next> {
   }
 }
 
-/** Another run took over while this one waited for an answer. */
+/**
+ * Another run took over while this one waited for an answer, or everything on
+ * the phone was deleted.
+ */
 class LeaseLost extends Error {
   constructor(readonly heldFor: number) {
     super("the lease went to another run");
@@ -128,13 +132,28 @@ class Run {
     } catch (error) {
       return this.failed(error);
     }
+    const { clockOffset } = syncStateOf(db, this.driverId);
+    const serverNow = new Date(this.work.now().getTime() + clockOffset);
+    const gone = forgetLongGone(db, this.driverId, serverNow);
+    if (gone.length > 0) this.work.deleteFiles?.(gone);
+
     const saving = settingsOf(db, this.driverId).batterySaver;
     const { sync_interval_s, sync_interval_saving_s } = configOf(db);
     const interval = (saving ? sync_interval_saving_s : sync_interval_s) * 1000;
     return Math.min(interval, nextUndo(db, this.driverId, this.work.now()) ?? interval);
   }
 
+  /** Whether this run may still write: the lease goes with all else deleted. */
+  private isOurs() {
+    return getMeta(this.work.db, "lease")?.holder === this.holder;
+  }
+
+  private checkOurs() {
+    if (!this.isOurs()) throw new LeaseLost(0);
+  }
+
   private renew() {
+    this.checkOurs();
     const heldFor = takeLease(this.work.db, this.holder, this.work.now());
     if (heldFor > 0) throw new LeaseLost(heldFor);
   }
@@ -189,6 +208,7 @@ class Run {
       return true;
     }
 
+    this.checkOurs();
     const now = this.work.now();
     const { received, later, spent } = applyResponse(db, answer, {
       driverId: this.driverId,
@@ -209,6 +229,7 @@ class Run {
     if (spent.length > 0) this.work.deleteFiles?.(spent);
     if (received.length > 0) this.work.onMessages?.(received);
     await this.refreshConfig(answer.config_etag);
+    this.checkOurs();
 
     const uploads = deliveriesToUpload(db, this.driverId);
     if (answer.more || hasMore(db, options())) return true;
@@ -233,6 +254,7 @@ class Run {
   private async failed(error: unknown): Promise<Next> {
     const { db, random } = this.work;
     if (error instanceof LeaseLost) return error.heldFor;
+    if (!this.isOurs()) return 0;
     const now = this.work.now();
     note(db, now, "sync_failed", describe(error));
     if (error instanceof ApiError && isSignedOut(error)) {

@@ -35,6 +35,7 @@ export function forScreens<P extends Phone>(inMemory: P) {
     dial: (number: string) => void phone.dialled.push(number),
     opened: [] as string[][],
     open: (links: string[]) => void phone.opened.push(links),
+    storageKb: () => inMemory.battery.storageKb ?? 0,
   }) satisfies AppPhone;
 
   /** Lets what was started end, and shows what it changed. */
@@ -48,7 +49,9 @@ export function forScreens<P extends Phone>(inMemory: P) {
     settle(() => fireEvent.press(screen.getByRole("button", { name })));
   const choose = (name: string) =>
     settle(() => fireEvent.press(screen.getByRole("radio", { name })));
+  const flip = (name: string | RegExp) =>
+    settle(() => fireEvent.press(screen.getByRole("switch", { name })));
   const type = (label: string, words: string) =>
     fireEvent.changeText(screen.getByLabelText(label), words);
-  return { phone, settle, tap, choose, type };
+  return { phone, settle, tap, choose, flip, type };
 }

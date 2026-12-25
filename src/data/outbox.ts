@@ -35,8 +35,11 @@ export function append(tx: Db, item: NewItem): void {
     .run();
 }
 
-/** A load's items not yet confirmed, in the order they were recorded. */
-export function waitingFor(db: Db, driverId: string, shipmentId: string): OutboxItem[] {
+/**
+ * What the driver did that isn't confirmed yet, in the order it was recorded:
+ * on one load, or on all.
+ */
+export function waitingFor(db: Db, driverId: string, shipmentId?: string): OutboxItem[] {
   // A row's payload is of its kind: append takes them together.
   return db
     .select({
@@ -48,7 +51,7 @@ export function waitingFor(db: Db, driverId: string, shipmentId: string): Outbox
       sendAfter: outbox.sendAfter,
     })
     .from(outbox)
-    .where(ofLoad(driverId, shipmentId))
+    .where(shipmentId ? ofLoad(driverId, shipmentId) : eq(outbox.driverId, driverId))
     .orderBy(asc(outbox.seq))
     .all() as OutboxItem[];
 }

@@ -2,6 +2,7 @@ import type { Api, SignedIn } from "@/api/client";
 import { ApiError } from "@/api/errors";
 import { write, type Db } from "@/data/db";
 import { note } from "@/data/diag";
+import { forgetAll } from "@/data/forget";
 import { dropMeta, getMeta, setMeta, type Profile } from "@/data/meta";
 import { waitingCount } from "@/data/outbox";
 import { chooseSetting } from "@/data/settings";
@@ -81,6 +82,7 @@ async function begin(work: SessionWork, answer: SignedIn): Promise<string> {
     });
     // How the last session's syncs went says nothing of this one's.
     dropMeta(tx, `sync:${driver.id}`);
+    dropMeta(tx, `left:${driver.id}`);
     setMeta(tx, "driver", driver.id);
     dropMeta(tx, "last_driver");
     const language = getMeta(tx, "language");
@@ -141,6 +143,19 @@ export async function changePin(work: SessionWork, current: string | null, next:
 export async function signOut(work: SessionWork): Promise<void> {
   const token = await currentToken(work);
   await endSession(work, token, false);
+  if (token) await work.api.signOut(token.token).catch(() => undefined);
+}
+
+/**
+ * Deletes everything on this phone, every driver's, and signs out. What wasn't
+ * sent is lost: the driver has been told how much that is.
+ */
+export async function deleteEverything(
+  work: SessionWork & { deleteFiles(uris: string[]): void },
+): Promise<void> {
+  const token = await currentToken(work);
+  await work.tokens.clear();
+  work.deleteFiles(forgetAll(work.db, work.now()));
   if (token) await work.api.signOut(token.token).catch(() => undefined);
 }
 
