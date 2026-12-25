@@ -738,6 +738,9 @@ Each setting is changed where it is; the rest are screens of their own.
 **Share my location** comes with the GPS (M4); **Help** and the report to
 Kiflet later.
 
+After a driver signs out, or deletes everything, the phone stays in their
+language, so that they can read how to sign in again.
+
 The language, battery saver and vibration settings are saved on the server
 and follow the driver (AC-026.6), as they do today. Sharing the location
 should too, once the server returns it (`docs/architecture.md`, section

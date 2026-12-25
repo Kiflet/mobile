@@ -7,6 +7,8 @@ import { dropMeta, getMeta, setMeta, type Profile } from "@/data/meta";
 import { waitingCount } from "@/data/outbox";
 import { chooseSetting } from "@/data/settings";
 
+import { keepLanguage } from "./language";
+
 /** The driver's token, and whose it is. */
 export interface Token {
   driverId: string;
@@ -155,6 +157,8 @@ export async function deleteEverything(
 ): Promise<void> {
   const token = await currentToken(work);
   await work.tokens.clear();
+  const driverId = signedInDriver(work.db);
+  if (driverId) keepLanguage(work.db, driverId);
   work.deleteFiles(forgetAll(work.db, work.now()));
   if (token) await work.api.signOut(token.token).catch(() => undefined);
 }
@@ -187,6 +191,7 @@ export async function endSession(
     if (!driverId) return;
     dropMeta(tx, "driver");
     setMeta(tx, "last_driver", { id: driverId, ended });
+    keepLanguage(tx, driverId);
     note(tx, work.now(), "signed_out", `${waitingCount(tx, driverId)} waiting`);
   });
 }

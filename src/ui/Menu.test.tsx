@@ -4,6 +4,7 @@ import { Appearance } from "react-native";
 
 import { sendMessage } from "@/actions/message";
 import { move } from "@/actions/move";
+import { changeSetting } from "@/actions/settings";
 import { getMeta, setMeta } from "@/data/meta";
 import { messages } from "@/data/schema";
 import { settingsOf } from "@/data/settings";
@@ -308,6 +309,19 @@ describe("signing out", () => {
     expect(title()).toBe(en.signIn.title);
     expect(phone.waiting).toBe(1);
   });
+});
+
+test.each([
+  ["signing out", "/sign-out", am.signOut],
+  ["deleting everything", "/delete-all", am.wipe.yes],
+])("after %s, the phone still speaks the driver's language", async (_, at, button) => {
+  const { phone, tap } = await open(at, (driver) => {
+    changeSetting(driver, "language", "am");
+  });
+  await tap(button);
+  expect(title()).toBe(am.signIn.title);
+  // It is the phone's from now on, and not a choice of the next driver's.
+  expect(getMeta(phone.db, "language")).toEqual({ code: "am", fresh: false });
 });
 
 describe("storage", () => {
