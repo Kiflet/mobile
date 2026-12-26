@@ -273,7 +273,7 @@ words unless the design changes them.
 
 ## M4: GPS in the background, and the field test
 
-1. The location task writing to SQLite, within the cap of
+1. The recorder writing to SQLite, within the cap of
    `docs/architecture.md`, section 4; the foreground service and its
    notification in both languages.
 2. Starting and stopping with the loads and the sharing setting; the
@@ -281,8 +281,7 @@ words unless the design changes them.
 3. The ready check, with its permission steps, the battery-optimisation
    request, the maker-by-maker guidance, and the reminder after a restart.
 4. expo-background-task's sync, about every 15 minutes when nothing is
-   recording: it starts the app without its screens, as the location task
-   does.
+   recording: it starts the app without its screens.
 5. The device block in each sync (`docs/architecture.md`, section 13). The
    backend stores it per device by M6, and is asked to by M4, so the field
    test can be read from the server (`docs/architecture.md`, section 17);
@@ -291,6 +290,12 @@ words unless the design changes them.
    "while using the app", keep recording with the screen off for hours,
    and after the app is swiped away? The answer decides whether the ready
    check asks for "Allow all the time" (`docs/architecture.md`, section 6).
+
+Steps 1 and 2 are built, with the GPS sign, the banner and the page behind
+them, and **Share my location** in the menu. CI's emulator (Android 14,
+without Google Play services) records with the screen off, parks and drives
+on, and goes on after the app is swiped away
+(`scripts/record-on-emulator.sh`); no real phone has yet.
 
 **The field test** (gate). Three drivers, three days each, on the four
 pilot phone models and their own phones, screens locked as they like:
@@ -386,7 +391,7 @@ without help; the office reports fewer calls to find out where trucks are.
 |---|---|---|
 | `app.js` | `app/_layout.tsx`, start-up in `src/` | migrations, config, session, sync and location |
 | `router.js` | expo-router | |
-| `state.js` (`S`) | SQLite (`meta`, `settings`) and small Zustand stores | what the location task needs can't live in memory |
+| `state.js` (`S`) | SQLite (`meta`, `settings`) and small Zustand stores | what the recorder needs can't live in memory |
 | `store.js` (IndexedDB) | `src/data` (SQLite, Drizzle) | rows carry `driver_id` |
 | `sync.js` | `src/sync`, `src/actions`, `src/domain` | `enqueue`, `effective`, `scheduleSync`, `sync`, `fixForEvent`, `freshFix` |
 | `gps.js` | `src/location`, `src/domain` | the same rules, numbers from the config; a foreground service instead of `watchPosition` and the wake lock |

@@ -580,18 +580,23 @@ Tapping the pill opens it, a screen of its own:
 A delay or a problem says its reason too: both read "Delayed" (the
 customers' word). A paused company has **Call the office** under the reason.
 A move that has waited long enough has **Send it by SMS** under it (section
-5). How many positions wait is added with them (M4).
+5). How many positions wait is said under the rest: they are the phone's
+doing, not the driver's.
 
 ### The GPS indicator
 
 | State | Indicator | Tap explains |
 |---|---|---|
-| Recording | ◉ Recording | "Kiflet is recording your trip for <load>." |
-| Parked | P Parked | "Stopped for 10 minutes or more. Recording starts again when you move." |
-| Saving battery | ◐ Saving battery | "Battery below 20%, or battery saver is on: a position every 15 minutes." |
-| Paused by the driver | ⏸ Location paused | "The office sees 'location paused'." with **Share again** |
-| Off or not allowed | ⚠ Location off | why, and the button that fixes it |
+| Recording | ◉ Recording | "The office sees where your truck is, with the screen off too." |
+| Parked | P Parked | "You have stood still for 10 minutes or more. It goes on by itself when you drive." |
+| Saving battery | ◐ Saving battery | "Battery saver is on, or the battery is below 20%: the office sees where you are every 15 minutes." |
+| Paused by the driver | ⏸ Location paused | "The office sees 'location paused', not where you are." with **Share again** |
+| Off, not allowed, or only roughly | ⚠ Location off | why, and **Turn on** |
+| The phone wouldn't start it | ⚠ Not recording | "Your phone didn't let Kiflet record your trip." with **Try again** |
 | Not needed | (hidden) | no load assigned or on the road |
+
+Every one of them also says "Kiflet records where you are only while you
+have a load." What keeps a trip from being recorded is a banner on Home too.
 
 ### How the app tells the driver things
 
@@ -734,7 +739,7 @@ Each setting is changed where it is; the rest are screens of their own.
 | Language | አማርኛ or English. Follows the driver to a new phone (AC-026.6) |
 | Battery saver | Off, or On. It also turns on by itself below 20% when not charging, as today |
 | Vibrate | On or Off: when a message comes, and when something is saved |
-| Share my location | On, or Paused: "The office will see 'location paused'." (AC-019.6). Paused lasts until turned on again; starting a trip asks "Share your location again?" |
+| Share my location | On, or Paused: "The office will see 'location paused'." (AC-019.6). Paused lasts until turned on again; starting a trip opens "Location paused", with **Share again** |
 | Colours | As the phone, Day, Night; for this phone, whoever drives with it |
 | Storage and data | space used by Kiflet; updates waiting; data used today and this month (AC-026.3, AC-014.6) |
 | Delete everything on this phone | a second confirmation that lists what would be lost, another driver's with it: deliveries, moves and messages, unfinished deliveries (AC-026.4). **Keep it** is the main button. The phone keeps its language and colours |
@@ -746,8 +751,7 @@ Each setting is changed where it is; the rest are screens of their own.
 | Sign out | "You need a signal and your PIN to sign in again. 3 updates have not been sent. They stay on this phone and go when you sign in again." **Stay**, the main button, and **Sign out** |
 
 **Send now** is in the sending sheet (section 8), which the pill opens.
-**Share my location** comes with the GPS (M4); **Help** and the report to
-Kiflet later.
+**Help** and the report to Kiflet come later.
 
 After a driver signs out, or deletes everything, the phone stays in their
 language, so that they can read how to sign in again.

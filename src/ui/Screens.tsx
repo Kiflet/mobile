@@ -81,6 +81,7 @@ export function Screens() {
             <Stack.Screen name="menu" />
             <Stack.Screen name="messages" />
             <Stack.Screen name="sending" />
+            <Stack.Screen name="recording" />
             <Stack.Screen name="sms-codes" />
             <Stack.Screen name="change-pin" />
             <Stack.Screen name="storage" />

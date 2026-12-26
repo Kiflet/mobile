@@ -41,7 +41,11 @@ export class FakeServer {
   clock = () => new Date("2026-11-20T08:00:00Z");
   config: Schema<"DriverConfig"> = {
     ...defaultConfig,
-    moves: { assigned: [{ to: "in_transit", move: "start" }], delivered: [] },
+    moves: {
+      assigned: [{ to: "in_transit", move: "start" }],
+      in_transit: [{ to: "arrived", move: "arrived" }],
+      delivered: [],
+    },
     pod_from: ["arrived"],
   };
   etag = '"config-1"';

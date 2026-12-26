@@ -4,8 +4,8 @@
 # unless its words are there; keeps a picture of each in screens/. The choice
 # must outlive the app being stopped. Then opens the debug screen and
 # tries to sign in, and checks the database the app made. Last, signs a driver
-# in by writing to it (scripts/sample-loads.sql), and shows Home, a load, a
-# report, the messages, and the menu with what it opens; fills the phone, for the
+# in by writing to it (scripts/sample-loads.sql), records a trip with the screen
+# off (scripts/record-on-emulator.sh), and shows Home, a load, a report, the messages, and the menu with what it opens; fills the phone, for the
 # warning and Android's settings behind it; asks for an update; deletes
 # everything on the phone, and checks that it is gone. Needs an emulator image
 # that allows `adb root`, one without Google Play.
@@ -100,6 +100,9 @@ adb shell am force-stop "$app"
 adb shell "sqlite3 -bail $database" < scripts/sample-loads.sql
 start no
 see "Unload at gate 3, not gate 1." home-day
+. scripts/record-on-emulator.sh
+start no
+see "Unload at gate 3, not gate 1." home-recording-day
 follow loads/load-1
 see "Start trip" load-day
 tap "Start trip"

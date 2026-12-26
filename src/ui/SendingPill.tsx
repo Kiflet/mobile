@@ -5,13 +5,10 @@ import Pause from "lucide-react-native/icons/pause";
 import RefreshCw from "lucide-react-native/icons/refresh-cw";
 import WifiOff from "lucide-react-native/icons/wifi-off";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet } from "react-native";
 
 import type { Sending } from "@/domain/home";
 
-import { AppText } from "./AppText";
-import { Icon } from "./Icon";
-import { size } from "./theme";
+import { BarPill } from "./BarPill";
 
 const icons: Record<Sending, LucideIcon> = {
   sent: Check,
@@ -38,33 +35,5 @@ export function SendingPill({ sending, waiting, onPress }: Props) {
       : [sending !== "sending" && count, t(`sending.${sending}`)]
           .filter(Boolean)
           .join(" · ");
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLiveRegion="polite"
-      onPress={onPress}
-      style={styles.pill}
-    >
-      <Icon of={icons[sending]} color="white" size={18} />
-      <AppText variant="secondary" color="white" style={styles.words}>
-        {words}
-      </AppText>
-    </Pressable>
-  );
+  return <BarPill icon={icons[sending]} words={words || ""} {...{ onPress }} />;
 }
-
-const styles = StyleSheet.create({
-  pill: {
-    minHeight: size.target,
-    flexShrink: 1,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: size.gap,
-    paddingHorizontal: 14,
-    paddingVertical: size.grid,
-    borderRadius: size.target / 2,
-    // White at 15% on the bar.
-    backgroundColor: "#ffffff26",
-  },
-  words: { fontWeight: "600", flexShrink: 1 },
-});

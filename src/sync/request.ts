@@ -7,6 +7,7 @@ import { waitingCount } from "@/data/outbox";
 import { files, outbox, positions, settings } from "@/data/schema";
 import { settingsOf, type Settings } from "@/data/settings";
 import type { Config } from "@/domain/config";
+import { isSaving } from "@/domain/gps";
 import { undoOver, type OutboxItem, type Place } from "@/domain/outbox";
 
 /** What the phone says of itself with each sync. */
@@ -152,9 +153,6 @@ export function buildRequest(db: Db, options: BatchOptions): Batch {
       ]),
   );
 
-  const { saving_below_battery: low } = config.gps;
-  const batteryLow = device.battery !== null && device.battery < low && !device.charging;
-
   return {
     body: {
       device_id: options.deviceId,
@@ -164,7 +162,7 @@ export function buildRequest(db: Db, options: BatchOptions): Batch {
       pending: waitingCount(db, driverId),
       storage_kb: device.storageKb,
       tracking_paused: !chosen.shareLocation,
-      power_saving: chosen.batterySaver || batteryLow,
+      power_saving: isSaving(config.gps, { chosen: chosen.batterySaver, ...device }),
       ...(Object.keys(change).length > 0 && { settings: change }),
       since: cursorOf(db, driverId),
       statuses: items.flatMap((item) => (item.kind === "status" ? [status(item)] : [])),

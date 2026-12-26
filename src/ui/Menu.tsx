@@ -95,6 +95,12 @@ function MenuOf({ work }: { work: Work }) {
       </Card>
       <Rows>
         <Toggle
+          label={t("menu.share")}
+          help={t(settings.shareLocation ? "menu.shareHelp" : "gps.pausedHelp")}
+          on={settings.shareLocation}
+          onChange={(on) => changeSetting(work, "shareLocation", on)}
+        />
+        <Toggle
           label={t("menu.saver")}
           help={t("menu.saverHelp")}
           on={settings.batterySaver}

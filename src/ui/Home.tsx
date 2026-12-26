@@ -17,6 +17,7 @@ import { useActivity, useLive, usePhone, useServerTime, useWork } from "@/state/
 
 import { AppText } from "./AppText";
 import { Banner } from "./Banner";
+import { GpsSign } from "./GpsSign";
 import { HomeBar } from "./HomeBar";
 import { DoneList, NextRow, RoadCard } from "./HomeLoads";
 import { CallOffice, MessageCard, NoticeCard } from "./News";
@@ -59,7 +60,7 @@ function HomeOf({ work }: { work: Work }) {
   const now = useServerTime(driverId);
   const { start } = useMoves(work, config);
   const officePhone = profile?.office_phone ?? "";
-  const warning = warningOf({ state, freeKb: activity.freeKb });
+  const warning = warningOf({ state, ...activity });
 
   const open = (id: string) =>
     router.navigate({ pathname: "/loads/[id]", params: { id } });
@@ -85,6 +86,12 @@ function HomeOf({ work }: { work: Work }) {
           waiting={waiting}
           onPress={() => router.navigate("/sending")}
         />
+        {activity.recording && (
+          <GpsSign
+            recording={activity.recording}
+            onPress={() => router.navigate("/recording")}
+          />
+        )}
       </HomeBar>
       <SafeAreaView edges={["bottom", "left", "right"]} style={styles.screen}>
         <ScrollView

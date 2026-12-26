@@ -17,8 +17,7 @@ type Props = {
 };
 
 // The green bar at the top of Home, under the phone's own icons: how things
-// stand, the menu, and whose app and truck this is. The GPS sign (M4) joins the
-// sending pill in it.
+// stand (its `children`), the menu, and whose app and truck this is.
 export function HomeBar({ name, vehicle, onMenu, children }: Props) {
   const colors = useTheme();
   const { t } = useTranslation();

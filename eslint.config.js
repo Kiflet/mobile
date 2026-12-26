@@ -8,7 +8,7 @@ module.exports = defineConfig([
   {
     // The core runs in Node, where it is tested without a phone: what it needs
     // from the phone comes in through `Work` and `SyncWork` (docs/architecture.md, section 3).
-    files: ["src/{actions,api,data,domain,session,sync,uploads}/**/*.ts"],
+    files: ["src/{actions,api,data,domain,location,session,sync,uploads}/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

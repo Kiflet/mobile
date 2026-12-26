@@ -1,3 +1,5 @@
+import { after } from "@/domain/timers";
+
 import type { Next, Why } from "./engine";
 
 export interface Scheduler {
@@ -19,7 +21,7 @@ export function createScheduler(
   onError: (error: unknown) => void,
   onRunning: (running: boolean) => void = () => undefined,
 ): Scheduler {
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  let cancel = () => undefined as void;
   let dueAt = Infinity;
   let running: Promise<void> | null = null;
   let again = false;
@@ -28,12 +30,12 @@ export function createScheduler(
   function request(inMs: number) {
     const at = performance.now() + inMs;
     if (at >= dueAt) return;
-    clearTimeout(timer);
+    cancel();
     dueAt = at;
-    timer = setTimeout(() => {
+    cancel = after(inMs, () => {
       dueAt = Infinity;
       void run("due");
-    }, inMs);
+    });
   }
 
   async function run(why: Why): Promise<void> {

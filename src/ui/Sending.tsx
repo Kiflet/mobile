@@ -9,6 +9,7 @@ import { smsOffers } from "@/data/sms";
 import { waitingOf, type Waiting } from "@/data/waiting";
 import { sendingOf } from "@/domain/home";
 import { useActivity, useLive, usePhone, useServerTime } from "@/state/phone";
+import { waitingPositions } from "@/sync/request";
 
 import { AppText } from "./AppText";
 import { Button } from "./Button";
@@ -30,10 +31,11 @@ function SendingOf({ work }: { work: Work }) {
   const phone = usePhone();
   const activity = useActivity();
   const now = useServerTime(driverId);
-  const { config, state, waiting, offers, used, profile } = useLive((db) => ({
+  const { config, state, waiting, positions, offers, used, profile } = useLive((db) => ({
     config: configOf(db),
     state: syncStateOf(db, driverId),
     waiting: waitingOf(db, driverId),
+    positions: waitingPositions(db, driverId),
     offers: smsOffers(db, driverId, phone.now()),
     used: dataUsed(db, now).today,
     profile: getMeta(db, `profile:${driverId}`),
@@ -112,6 +114,9 @@ function SendingOf({ work }: { work: Work }) {
             ? t("queue.never")
             : t("queue.last", { when: when(state.lastSyncAt) })}
         </AppText>
+        {positions > 0 && (
+          <AppText color="mute">{t("queue.positions", { n: String(positions) })}</AppText>
+        )}
         <AppText color="mute">{`${t("storage.today")}: ${sizeWords(t, used)}`}</AppText>
       </View>
     </Page>

@@ -10,7 +10,7 @@ export type Db = BaseSQLiteDatabase<"sync", unknown>;
 
 /**
  * Runs `fn` in one transaction that has the right to write from its start.
- * The location task's runtime may write at the same time: a transaction that
+ * A background sync's runtime may write at the same time: a transaction that
  * read first and asked to write later could be refused.
  */
 export function write<T>(db: Db, fn: (tx: Db) => T): T {

@@ -1,4 +1,6 @@
+import type { LucideIcon } from "lucide-react-native";
 import HardDrive from "lucide-react-native/icons/hard-drive";
+import MapPinOff from "lucide-react-native/icons/map-pin-off";
 import Pause from "lucide-react-native/icons/pause";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,7 +17,14 @@ import { CallOffice } from "./News";
 import { size } from "./theme";
 import { sizeWords } from "./words";
 
-const icons = { paused: Pause, full: HardDrive };
+const icons: Record<Warning, LucideIcon> = {
+  paused: Pause,
+  full: HardDrive,
+  denied: MapPinOff,
+  imprecise: MapPinOff,
+  off: MapPinOff,
+  stopped: MapPinOff,
+};
 
 type Props = { warning: Warning; officePhone: string };
 
@@ -25,17 +34,19 @@ type Props = { warning: Warning; officePhone: string };
  */
 export function Banner({ warning, officePhone }: Props) {
   const { t } = useTranslation();
+  const isOurs = warning === "paused" || warning === "full";
   return (
     <Card background="late-soft" accessibilityLiveRegion="polite">
       <View style={styles.row}>
         <Icon of={icons[warning]} size={24} />
         <View style={styles.words}>
-          <AppText>{t(`home.${warning}`)}</AppText>
+          <AppText>{t(isOurs ? `home.${warning}` : `gps.${warning}Help`)}</AppText>
           {warning === "full" && <KifletUses />}
         </View>
       </View>
       {warning === "paused" && <CallOffice number={officePhone} />}
       {warning === "full" && <FreeSpace />}
+      {!isOurs && <TurnOn again={warning === "stopped"} />}
     </Card>
   );
 }
@@ -52,6 +63,14 @@ function FreeSpace() {
   const { t } = useTranslation();
   const { freeSpace } = usePhone();
   return <Button label={t("home.freeSpace")} onPress={freeSpace} />;
+}
+
+function TurnOn({ again }: { again: boolean }) {
+  const { t } = useTranslation();
+  const { turnOnLocation } = usePhone();
+  return (
+    <Button label={t(again ? "gps.tryAgain" : "gps.turnOn")} onPress={turnOnLocation} />
+  );
 }
 
 const styles = StyleSheet.create({

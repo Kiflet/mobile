@@ -5,6 +5,7 @@ import { I18nextProvider } from "react-i18next";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { getMeta, setMeta } from "@/data/meta";
+import type { Recording } from "@/domain/gps";
 import { waitingFor } from "@/data/outbox";
 import { resources, startI18n, type Language } from "@/i18n";
 import { PhoneProvider } from "@/state/phone";
@@ -270,6 +271,36 @@ describe("news", () => {
     await settle(() => phone.sync.run("asked"));
     expect(screen.getByText(/account is paused/)).toBeTruthy();
     expect(shown(/almost full/)).toBe(false);
+  });
+
+  test("a trip that can't be recorded: why, and the button that helps", async () => {
+    const { phone, tap, settle } = await open([onTheRoad]);
+    const tell = (recording: Recording | null) =>
+      settle(() => phone.activity.setState({ recording }));
+    await tell("denied");
+    expect(screen.getByText(/isn't allowed to see where you are/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Location off" })).toBeTruthy();
+    await tap("Turn on");
+    expect(phone.turnOnLocation).toHaveBeenCalledTimes(1);
+    await tell("stopped");
+    await tap("Try again");
+    expect(phone.turnOnLocation).toHaveBeenCalledTimes(2);
+
+    await tell("recording");
+    expect(shown("Turn on")).toBe(false);
+    expect(screen.getByRole("button", { name: "Recording" })).toBeTruthy();
+    await tell(null);
+    expect(shown("Recording")).toBe(false);
+  });
+
+  test("a move goes with where the truck is", async () => {
+    const { phone, tap } = await open([onTheRoad]);
+    const at = phone.now().getTime();
+    const fix = { lat: 8.55, lng: 39.27, accuracyM: 9, at };
+    setMeta(phone.db, "trip:driver-1", { anchor: fix, last: fix, parked: false });
+    await tap("I've arrived");
+    const [moved] = waitingFor(phone.db, "driver-1", "load-1");
+    expect(moved?.payload).toMatchObject({ place: { lat: 8.55, lng: 39.27 } });
   });
 
   test("a load the office took away is not the driver's to drive", async () => {

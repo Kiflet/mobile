@@ -14,6 +14,7 @@ import { noteVersion } from "@/data/version";
 import { isAlmostFull } from "@/domain/home";
 import { preferredLanguage, resources } from "@/i18n";
 import { chosenLanguage } from "@/session/language";
+import { createRecorder } from "@/location/recorder";
 import { signedInDriver } from "@/session/session";
 import { createActivity, type AppPhone, type Opened } from "@/state/phone";
 import { LONG_TOAST_MS, useToasts } from "@/state/toast";
@@ -21,6 +22,7 @@ import { fetchConfig, runSync, type SyncWork } from "@/sync/engine";
 import { createScheduler } from "@/sync/scheduler";
 
 import { freeKb, onDatabaseChange, openDatabase, storageKb } from "./database";
+import { createGps, turnOnLocation } from "./location";
 import { tokens } from "./tokens";
 
 const app = Constants.expoConfig;
@@ -29,8 +31,18 @@ const now = () => new Date();
 /** With less, SQLite may fail to write. */
 const NOTHING_LEFT_KB = 1024;
 
+async function power() {
+  const { batteryLevel, batteryState } = await Battery.getPowerStateAsync();
+  return {
+    battery: batteryLevel < 0 ? null : batteryLevel, // -1 when not known
+    charging:
+      batteryState === Battery.BatteryState.CHARGING ||
+      batteryState === Battery.BatteryState.FULL,
+  };
+}
+
 /** Opens the first of these links that something on the phone can. */
-async function open(links: string[]) {
+async function openLink(links: string[]) {
   for (const link of links) {
     try {
       await Linking.openURL(link);
@@ -63,11 +75,17 @@ function catchFullPhone(say: () => void) {
   });
 }
 
+let opened: Opened | null = null;
+
 /**
  * The phone the app runs on, for the screens, and what starts its sync. Null
- * when the phone is so full that the database can't be opened.
+ * when the phone is so full that the database can't be opened. Once for as long
+ * as Android keeps the app: swiped away while it records a trip, it goes on
+ * without its screens, and opened again, has new ones.
  */
-export function openPhone(): Opened | null {
+export const openPhone = (): Opened | null => (opened ??= open());
+
+function open(): Opened | null {
   let db: Db;
   try {
     db = openDatabase();
@@ -106,16 +124,7 @@ export function openPhone(): Opened | null {
     appVersion,
     newId: randomUUID,
     random: Math.random,
-    async device() {
-      const { batteryLevel, batteryState } = await Battery.getPowerStateAsync();
-      return {
-        battery: batteryLevel < 0 ? null : batteryLevel, // -1 when not known
-        charging:
-          batteryState === Battery.BatteryState.CHARGING ||
-          batteryState === Battery.BatteryState.FULL,
-        storageKb: storageKb(),
-      };
-    },
+    device: async () => ({ ...(await power()), storageKb: storageKb() }),
     readFile: (uri) => new File(uri).bytes(),
     deleteFiles(uris) {
       for (const uri of uris) {
@@ -127,6 +136,25 @@ export function openPhone(): Opened | null {
   } satisfies SyncWork;
 
   const activity = createActivity();
+  const recordingBroke = (error: unknown) =>
+    tryNote(db, now(), "recording_broke", String(error));
+
+  const recorder = createRecorder({
+    ...work,
+    power,
+    gps: createGps((error) => {
+      recordingBroke(error);
+      void recorder.look();
+    }),
+    notice(recording) {
+      const words = resources[language()].translation.gps;
+      if (recording === "off") return { title: words.off, body: words.offHelp };
+      const isMore = recording === "parked" || recording === "saving";
+      return { title: words.notice, body: words[isMore ? recording : "noticeHelp"] };
+    },
+    tell: (recording) => activity.setState({ recording }),
+    onError: recordingBroke,
+  });
 
   const phone: AppPhone = {
     ...work,
@@ -139,10 +167,11 @@ export function openPhone(): Opened | null {
     ),
     activity,
     buzz,
-    dial: (number) => void open([`tel:${number}`]),
-    open: (links) => void open(links),
+    dial: (number) => void openLink([`tel:${number}`]),
+    open: (links) => void openLink(links),
     storageKb,
     freeSpace: () => void freeSpace(),
+    turnOnLocation: () => void turnOnLocation().catch(recordingBroke).then(recorder.look),
     updateUrls: app?.extra?.updateUrls,
   };
 
@@ -151,6 +180,13 @@ export function openPhone(): Opened | null {
     const words = resources[language()].translation.toast.full;
     useToasts.getState().say(words, undefined, LONG_TOAST_MS);
   });
+
+  // Not with the screens, as the sync is: a trip goes on without them.
+  onDatabaseChange(() => void recorder.look());
+  AppState.addEventListener("change", (state) => {
+    if (state === "active") void recorder.look();
+  });
+  void recorder.look();
 
   /**
    * Syncs now, when the network comes back, and when the app comes to the

@@ -51,7 +51,7 @@ export function forgetLongGone(db: Db, driverId: string, now: Date): string[] {
       const theirFiles = eq(files.driverId, id);
       const uris = tx.select({ uri: files.uri }).from(files).where(theirFiles).all();
       for (const table of theirs) tx.delete(table).where(eq(table.driverId, id)).run();
-      for (const kind of ["profile", "sync", "cursor", "left"] as const) {
+      for (const kind of ["profile", "sync", "cursor", "left", "trip"] as const) {
         dropMeta(tx, `${kind}:${id}`);
       }
       return uris.map(({ uri }) => uri);

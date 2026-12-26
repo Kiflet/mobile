@@ -1,6 +1,8 @@
 import { createKifletClient, type Schema } from "@kiflet/api";
 import { gzipSync, strToU8 } from "fflate";
 
+import { after } from "@/domain/timers";
+
 import { ApiError, NoAnswer } from "./errors";
 
 /** A request, its answer read to the end, is given up after this. */
@@ -37,7 +39,7 @@ export function createApi(options: ApiOptions) {
   // The timeout covers the answer's body too: a stalled one ends.
   async function roundTrip(input: Request | string, init: RequestInit, timeout: number) {
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), timeout);
+    const cancel = after(timeout, () => abort.abort());
     try {
       const answer = await options.fetch(input, { ...init, signal: abort.signal });
       return { answer, body: await answer.text() };
@@ -45,7 +47,7 @@ export function createApi(options: ApiOptions) {
       const why = abort.signal.aborted ? "timed out" : "the network failed";
       throw new NoAnswer(why, { cause });
     } finally {
-      clearTimeout(timer);
+      cancel();
     }
   }
 

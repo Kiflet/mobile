@@ -11,6 +11,7 @@ import { Language } from "@/ui/Language";
 import { Load } from "@/ui/Load";
 import { Menu } from "@/ui/Menu";
 import { Messages } from "@/ui/Messages";
+import { Recording } from "@/ui/Recording";
 import { Report } from "@/ui/Report";
 import { Screens } from "@/ui/Screens";
 import { Sending } from "@/ui/Sending";
@@ -44,6 +45,7 @@ export async function openApp<P extends Phone>(inMemory: P, initialUrl = "/") {
       menu: Menu,
       messages: Messages,
       sending: Sending,
+      recording: Recording,
       "sms-codes": SmsCodes,
       "change-pin": ChangePin,
       storage: Storage,

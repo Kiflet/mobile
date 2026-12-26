@@ -1,4 +1,5 @@
 import { eq } from "drizzle-orm";
+import { router } from "expo-router";
 import { screen } from "expo-router/testing-library";
 import { Appearance } from "react-native";
 
@@ -8,6 +9,7 @@ import { changeSetting } from "@/actions/settings";
 import { getMeta, setMeta } from "@/data/meta";
 import { messages } from "@/data/schema";
 import { settingsOf } from "@/data/settings";
+import type { Recording } from "@/domain/gps";
 import { resources } from "@/i18n";
 import { chooseLanguage } from "@/session/language";
 import { signedInDriver } from "@/session/session";
@@ -15,7 +17,7 @@ import { useToasts } from "@/state/toast";
 
 import { openApp, title } from "../../test/app";
 import { Driver } from "../../test/driver";
-import { aMessage } from "../../test/server";
+import { aLoad, aMessage } from "../../test/server";
 
 const { en, am } = { en: resources.en.translation, am: resources.am.translation };
 const shown = (what: string | RegExp) => screen.queryAllByText(what).length > 0;
@@ -32,7 +34,7 @@ async function open(at = "/", before: (driver: Driver) => unknown = () => undefi
   driver.server.config = {
     ...driver.server.config,
     moves: {
-      assigned: [],
+      assigned: [{ to: "in_transit", move: "in_transit" }],
       in_transit: [{ to: "arrived", move: "arrived" }],
       delivered: [],
     },
@@ -76,6 +78,51 @@ describe("the menu", () => {
     expect(settingsOf(phone.db, "driver-1").language).toBe("am");
     await settle(() => phone.sync.run("asked"));
     expect(phone.lastSent.settings).toEqual({ language: "am" });
+  });
+
+  test("stops sharing the location, and shares it again from the trip's page", async () => {
+    const { phone, flip, tap, settle } = await open("/menu");
+    await flip(en.menu.share);
+    expect(settingsOf(phone.db, "driver-1").shareLocation).toBe(false);
+    expect(screen.getByText(en.gps.pausedHelp)).toBeTruthy();
+
+    await settle(() => router.navigate("/recording"));
+    await settle(() => phone.activity.setState({ recording: "paused" }));
+    await tap(en.gps.shareAgain);
+    expect(settingsOf(phone.db, "driver-1").shareLocation).toBe(true);
+  });
+
+  test("a trip started without sharing offers to share it again", async () => {
+    const assigned = aLoad({ id: "load-1", status: "assigned" });
+    const { phone, tap } = await open("/loads/load-1", (driver) => {
+      changeSetting(driver, "shareLocation", false);
+      driver.server.next({ shipments: [assigned] });
+      return driver.sync();
+    });
+    phone.activity.setState({ recording: "paused" });
+    await tap("Start trip");
+    expect(screen.getByRole("button", { name: en.gps.shareAgain })).toBeTruthy();
+    expect(phone.load()?.status).toBe("in_transit");
+  });
+
+  test("the sending page counts the positions apart", async () => {
+    await open("/sending", (driver) => driver.drive(12));
+    expect(screen.getByText("Positions of your trip waiting: 12")).toBeTruthy();
+    expect(screen.getByText(en.queue.none)).toBeTruthy();
+  });
+
+  test("the trip's page says how it goes, with the server's numbers", async () => {
+    const { phone, settle, tap } = await open("/recording");
+    const tell = (recording: Recording) =>
+      settle(() => phone.activity.setState({ recording }));
+    expect(screen.getByText(en.gps.none)).toBeTruthy();
+    await tell("parked");
+    expect(screen.getByText(/stood still for 10 minutes or more/)).toBeTruthy();
+    await tell("saving");
+    expect(screen.getByText(/below 20%.* every 15 minutes/)).toBeTruthy();
+    await tell("off");
+    await tap(en.gps.turnOn);
+    expect(phone.turnOnLocation).toHaveBeenCalledTimes(1);
   });
 
   test("switches the battery saver and vibration", async () => {
