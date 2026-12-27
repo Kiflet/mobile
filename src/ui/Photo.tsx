@@ -19,6 +19,7 @@ import { Button } from "./Button";
 import { Icon } from "./Icon";
 import { Page, useBack } from "./Page";
 import { size, themes } from "./theme";
+import { useIsOpen } from "./useIsOpen";
 import { WithLoad, type OfLoad } from "./WithLoad";
 
 /** The camera's own size to start from: near, but not under, what is kept. */
@@ -92,6 +93,7 @@ function Shots({ work, load, config }: OfLoad) {
   const { t } = useTranslation();
   const phone = usePhone();
   const back = useBack();
+  const isOpen = useIsOpen();
   const say = useToasts((toasts) => toasts.say);
   const camera = useRef<ComponentRef<typeof CameraView>>(null);
   const [flash, setFlash] = useState<(typeof flashes)[number]>("auto");
@@ -110,7 +112,7 @@ function Shots({ work, load, config }: OfLoad) {
       await what();
     } catch (error) {
       tryNote(work.db, work.now(), "photo_failed", String(error));
-      say(t("deliver.notKept"), undefined, LONG_TOAST_MS);
+      if (isOpen()) say(t("deliver.notKept"), undefined, LONG_TOAST_MS);
     } finally {
       setBusy(false);
     }
@@ -132,6 +134,8 @@ function Shots({ work, load, config }: OfLoad) {
     doing(async () => {
       const at = await place;
       const file = await phone.media.keepPhoto(uri, load.id);
+      // Gone back meanwhile: the delivery may be saved by now, or cancelled.
+      if (!isOpen()) return phone.deleteFiles([file.uri]);
       try {
         addToDraft(work, load.id, { ...file, kind: "photo", takenAt, place: at });
       } catch (error) {
@@ -157,7 +161,8 @@ function Shots({ work, load, config }: OfLoad) {
           accessibilityRole="button"
           accessibilityLabel={t("photo.close")}
           onPress={() => {
-            if (shot) phone.deleteFiles([shot.uri]);
+            // Not one that is being kept: that sees to it itself.
+            if (shot && !busy) phone.deleteFiles([shot.uri]);
             back();
           }}
           style={styles.close}

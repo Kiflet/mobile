@@ -45,6 +45,7 @@ import { Page, useBack } from "./Page";
 import { PlaceCard } from "./PlaceCard";
 import { size, themes, useTheme } from "./theme";
 import { useDraft } from "./useDraft";
+import { useIsOpen } from "./useIsOpen";
 import { WithLoad, type OfLoad } from "./WithLoad";
 
 type Part = "place" | "who" | "signature" | "notes";
@@ -94,6 +95,7 @@ function Form({ work, load, config, label }: OfLoad) {
   const tops = useRef<Partial<Record<Part, number>>>({});
   /** Counts the tries at saving, and whatever gives one up. */
   const tries = useRef(0);
+  const isOpen = useIsOpen();
 
   const [resumed] = useState(kept !== null);
   useEffect(() => {
@@ -117,11 +119,6 @@ function Form({ work, load, config, label }: OfLoad) {
       screen.remove();
     };
   }, [phone, shares]);
-
-  useEffect(() => {
-    const count = tries;
-    return () => void count.current++;
-  }, []);
 
   const details = detailsOf(load);
   const check = !shares
@@ -156,7 +153,7 @@ function Form({ work, load, config, label }: OfLoad) {
     const mine = ++tries.current;
     setSaving(true);
     const found = shares ? await phone.findPlace({ knownS: 10, waitS: 10 }) : null;
-    if (mine !== tries.current) return;
+    if (mine !== tries.current || !isOpen()) return;
     setSaving(false);
     if (shares) setPlace(found);
     // The driver may have typed on meanwhile, or driven on.

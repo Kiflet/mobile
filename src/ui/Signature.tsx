@@ -21,6 +21,7 @@ import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Page, useBack } from "./Page";
 import { size, themes } from "./theme";
+import { useIsOpen } from "./useIsOpen";
 import { WithLoad, type OfLoad } from "./WithLoad";
 
 /** How wide the picture of it is, in pixels. */
@@ -34,6 +35,7 @@ function SignatureOf({ work, load }: OfLoad) {
   const { t } = useTranslation();
   const phone = usePhone();
   const back = useBack();
+  const isOpen = useIsOpen();
   const say = useToasts((toasts) => toasts.say);
   const pad = useRef<PadRef>(null);
   const [draft] = useState(() => draftOf(work.db, work.driverId, load.id));
@@ -54,6 +56,8 @@ function SignatureOf({ work, load }: OfLoad) {
       const takenAt = work.now();
       const file = await phone.media.keepSignature(await pad.current!.toPng(), load.id);
       const signature = { ...file, kind: "signature", takenAt, place: null } as const;
+      // Gone back meanwhile: the delivery may be saved by now, or cancelled.
+      if (!isOpen()) return phone.deleteFiles([file.uri]);
       let gone = [file.uri];
       try {
         gone = addToDraft(work, load.id, signature);

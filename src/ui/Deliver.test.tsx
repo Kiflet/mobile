@@ -447,6 +447,40 @@ describe("the camera", () => {
     expect(mockCamera.ask).toHaveBeenCalledTimes(1);
   });
 
+  test("a photo still being kept when the driver goes back is let go", async () => {
+    const { phone, tap, settle } = await open({}, { at: "" });
+    await tap("Record delivery");
+    await tap(deliver.take);
+    let found = (_: null) => {};
+    jest
+      .spyOn(phone, "findPlace")
+      .mockReturnValueOnce(new Promise((resolve) => (found = resolve)));
+    await tap(photo.shoot);
+    await tap(photo.use);
+    await settle(() => router.back());
+    expect(title()).toBe(deliver.title);
+    await settle(() => found(null));
+    // Not back once more, and no draft of a delivery nobody began.
+    expect(title()).toBe(deliver.title);
+    expect(draft(phone)).toBeNull();
+    expect(phone.deleted).toEqual(["drafts/load-1/one.jpg"]);
+  });
+
+  test("going back while the phone looks for its place saves nothing", async () => {
+    const { phone, tap, settle } = await open({}, { at: "", before: signed });
+    await tap("Record delivery");
+    let found = (_: null) => {};
+    jest
+      .spyOn(phone, "findPlace")
+      .mockReturnValueOnce(new Promise((resolve) => (found = resolve)));
+    await tap(deliver.save);
+    expect(shown(deliver.finding)).toBe(true);
+    await settle(() => router.back());
+    await settle(() => found(null));
+    expect(pods(phone)).toEqual([]);
+    expect(draft(phone)).not.toBeNull();
+  });
+
   describe("with three photos", () => {
     const before = (driver: Driver) => {
       for (const n of [1, 2, 3]) {
