@@ -13,7 +13,7 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
-import type { DeliveryForm } from "@/domain/delivery";
+import type { Draft } from "@/domain/delivery";
 import type { OutboxPayload } from "@/domain/outbox";
 
 const time = (name: string) => integer(name, { mode: "timestamp_ms" });
@@ -118,7 +118,7 @@ export const drafts = sqliteTable(
   {
     driverId: text("driver_id").notNull(),
     shipmentId: text("shipment_id").notNull(),
-    form: text("form", { mode: "json" }).$type<DeliveryForm>().notNull(),
+    form: text("form", { mode: "json" }).$type<Draft>().notNull(),
     updatedAt: time("updated_at").notNull(),
   },
   (t) => [primaryKey({ columns: [t.driverId, t.shipmentId] })],

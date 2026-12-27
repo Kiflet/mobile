@@ -158,8 +158,7 @@ describe("the main move", () => {
     expect(screen.getByText("7K3M: Arrived")).toBeTruthy();
     expect(screen.getByText("Waiting to send")).toBeTruthy();
     expect(screen.getByText("1 waiting · No signal")).toBeTruthy();
-    // What comes next is recording the delivery, which needs its own screen.
-    expect(screen.queryByRole("button", { name: /delivered/ })).toBeNull();
+    expect(screen.getByRole("button", { name: "delivered" })).toBeTruthy();
   });
 
   test("can be taken back for five seconds", async () => {

@@ -22,7 +22,8 @@ import { fetchConfig, runSync, type SyncWork } from "@/sync/engine";
 import { createScheduler } from "@/sync/scheduler";
 
 import { freeKb, onDatabaseChange, openDatabase, storageKb } from "./database";
-import { createGps, turnOnLocation } from "./location";
+import { createGps, findPlace, turnOnLocation } from "./location";
+import { media } from "./media";
 import { tokens } from "./tokens";
 
 const app = Constants.expoConfig;
@@ -173,6 +174,9 @@ function open(): Opened | null {
     freeSpace: () => void freeSpace(),
     turnOnLocation: () => void turnOnLocation().catch(recordingBroke).then(recorder.look),
     updateUrls: app?.extra?.updateUrls,
+    media,
+    findPlace,
+    openSettings: () => void Linking.openSettings(),
   };
 
   catchFullPhone(() => {

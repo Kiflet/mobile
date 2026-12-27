@@ -38,6 +38,21 @@ export function forScreens<P extends Phone>(inMemory: P) {
     storageKb: () => inMemory.battery.storageKb ?? 0,
     freeSpace: jest.fn(),
     turnOnLocation: jest.fn(),
+    openSettings: jest.fn(),
+    findPlace: async (how: { knownS: number; waitS: number }) => {
+      inMemory.looked.push(how);
+      return inMemory.place;
+    },
+    media: {
+      shrink: async (picture: unknown) => `cache/${String(picture)}`,
+      keepPhoto: async (uri: string, load: string) => {
+        const name = uri.replace("cache/", "");
+        return { uri: `drafts/${load}/${name}`, bytes: 150_000, md5: `md5-${name}` };
+      },
+      keepSignature: async (png: string, load: string) => {
+        return { uri: `drafts/${load}/${png}`, bytes: 9_000, md5: `md5-${png}` };
+      },
+    },
     updateUrls: { store: "market://kiflet", website: "https://kiflet.example" },
   }) satisfies AppPhone;
 

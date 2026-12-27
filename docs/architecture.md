@@ -109,7 +109,7 @@ The API's conventions, the same for every client:
 | Location | expo-location (`next`), as an Android foreground service | GPS with the screen off (section 6) |
 | Background work | expo-background-task | a sync about every 15 minutes when no trip is recording |
 | Camera | expo-camera, inside the app; expo-image-manipulator | handing over to the system's camera app lets a 2 GB phone kill Kiflet meanwhile (the PWA's drafts exist for that reason) |
-| Signature | a small pad of our own: react-native-gesture-handler and react-native-svg, saved as PNG with react-native-view-shot | no WebView: a phone without Google Play keeps the System WebView it was sold with |
+| Signature | a small pad of our own on react-native-svg, which also draws the PNG (`toDataURL`) | no WebView: a phone without Google Play keeps the System WebView it was sold with. One finger on a page that doesn't scroll needs no gesture library, and the strokes are drawn at the picture's own size, whatever the screen's |
 | Files | expo-file-system | |
 | Secrets | expo-secure-store | the token |
 | Push | expo-notifications through Expo's push service (FCM on Android) | |
@@ -526,22 +526,27 @@ report why one happened (section 13).
    takes up to `max_photos` photos (3 today), the receiver signs, and the
    driver may add notes (`docs/design.md`, section 6).
 2. **The draft** is saved as the form changes (400 ms after the last
-   change): a `drafts` row, and the files under
-   `documentDirectory/drafts/<shipment>/`. It survives the app being
-   killed, the phone restarting and the load being taken away. **Cancel**
-   throws it away; going back keeps it.
+   change, and at once when the app leaves the screen): a `drafts` row, and
+   the files under `documentDirectory/drafts/<shipment>/`. Each screen writes
+   only what it changed, so the form and the signature pad above it don't undo
+   each other's work. It survives the app being killed, the phone restarting
+   and the load being taken away. **Cancel** throws it away; going back keeps
+   it.
 3. **Photos** are taken inside the app, resized to `photo_max_px` on the
    long side (1280 by default) at JPEG quality `photo_quality` (0.6), about
-   150 KB each, with EXIF removed (the place and time are recorded
+   150 KB each, without EXIF (the place and time are recorded
    separately). The PWA's 800 × 600 at 0.72 is smaller but too small to
    read a waybill's stamp; the server's config sets the trade-off and can
    change it without a release. Each photo keeps the time it was taken and
    the fix at that moment (AC-021.3, AC-021.4), sent with the delivery.
+   The camera is asked for a picture a little larger than that, not its
+   largest: 48 megapixels in memory would close the app on a 2 GB phone.
    The **signature** is a PNG with a transparent background, at most
    1000 px wide (PNG only, as the server accepts since audit S4).
 4. **The location check:** a fresh fix (10 s; a fix up to 10 minutes old
-   is accepted, as `fixForEvent` does), compared with the drop-off. Further
-   than `tolerance_m`, the driver chooses a reason from
+   is accepted, as `fixForEvent` does), compared with the drop-off. A driver
+   who paused sharing isn't looked for, and the delivery goes without a place.
+   Further than `tolerance_m`, the driver chooses a reason from
    `location_reasons`; "Other" needs a note.
 5. **Saving** is one transaction: the load becomes delivered locally, a
    `pod` outbox row is written, the draft's files are handed to it, and the
@@ -558,8 +563,8 @@ report why one happened (section 13).
    place, which the server keeps per file (`pod_media`). When the server
    confirms it, the outbox row and the files are deleted.
 
-The backend's phase 3 has uploads ready before M5, when this screen is
-built, so the app never sends files inline: that is the PWA's way,
+The backend's uploads were ready before this screen was built, so the app
+never sends files inline: that is the PWA's way,
 accepted until the PWA goes.
 
 ---
@@ -819,19 +824,18 @@ app/                       expo-router screens
   language.tsx  sign-in.tsx  forgot-pin.tsx  choose-pin.tsx
   index.tsx                Home
   ready.tsx                the ready check
-  loads/[id]/index.tsx  …/deliver.tsx  …/signature.tsx  …/report/[to].tsx  …/messages.tsx
+  loads/[id]/index.tsx  …/deliver.tsx  …/photo.tsx  …/signature.tsx  …/saved.tsx  …/report/[to].tsx  …/messages.tsx
   menu.tsx  messages.tsx  sending.tsx  recording.tsx  sms-codes.tsx  change-pin.tsx  storage.tsx  delete-all.tsx  sign-out.tsx
   update.tsx               update required
   debug.tsx                the sync engine by hand; not in the store's build
 src/
-  actions/                 move (every status, from the config) and its undo, deliver, message, settings
+  actions/                 move (every status, from the config) and its undo, a delivery's draft, deliver, message, settings
   domain/                  effective(), config helpers, geo, GPS rules (no I/O)
   data/                    schema.ts, migrations, queries
-  platform/                what the core takes from the phone: the database file, the clock, IDs, the token, files, the battery; when to sync
+  platform/                what the core takes from the phone: the database file, the clock, IDs, the token, the battery; a photo made small, a delivery's files; where the phone is; when to sync
   session/                 signing in and out, the PIN, whose token it is
   sync/                    engine, request building, applying, backoff, lease, scheduler
   location/                the recorder: whether there is a trip, what to ask of the phone
-  media/                   camera, compression, drafts' files
   uploads/                 presigned uploads
   push/                    token registration, handlers, channels
   api/                     client over @kiflet/api, version headers, gzip, byte counts
@@ -882,7 +886,9 @@ what each step delivers, not ahead of it.
 Already done: positions go through RabbitMQ (`tracking.ingest`), so a
 burst of phones coming back into signal waits in a queue. And a move the
 driver also told by SMS is no conflict when the sync brings it: it dates the
-text (Kiflet/backend#67).
+text (Kiflet/backend#67). A delivery whose receiver's phone number can't be
+read is kept without the number; the delivery screen checks it before saving,
+so that a slip can still be put right.
 
 ### Asked for, not yet in the backend's plan
 
@@ -896,4 +902,3 @@ text (Kiflet/backend#67).
 | Each town's name in the other language, with the loads (`destination_city` is as the office typed it) | the road sign has both, as on the road (`docs/design.md`, section 14) | the sign has the one name |
 | When the office last changed a load's destination | the load marks it (`docs/design.md`, section 5; AC-017.7) | the new destination is shown, unmarked |
 | Location sharing among the settings the server keeps and returns | it follows the driver to another phone (`docs/design.md`, section 11) | it is said with every sync (`tracking_paused`) but stays with the phone |
-| A delivery kept when the receiver's phone number can't be read | today it is refused for good (`invalid`), and the signature and photos go with it, for a typo in an optional field | the delivery screen (M5) has to check the number before saving |

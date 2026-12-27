@@ -10,6 +10,7 @@ import { migrate } from "@/data/migrate";
 import { countBytes } from "@/data/diag";
 import { shipments } from "@/data/schema";
 import { noteVersion } from "@/data/version";
+import type { Place } from "@/domain/outbox";
 import type { Token, TokenStore } from "@/session/session";
 import type { SyncWork } from "@/sync/engine";
 import type { Device } from "@/sync/request";
@@ -38,6 +39,9 @@ export class Phone implements Work, SyncWork {
   /** What the office wrote, as the phone would have told the driver. */
   readonly heard: Schema<"DriverMessage">[] = [];
   readonly deleted: string[] = [];
+  /** Where the phone is when it looks; null when it can't tell. */
+  place: Place | null = null;
+  readonly looked: { knownS: number; waitS: number }[] = [];
   driverId = "driver-1";
   clock = new Date("2026-11-20T08:00:00Z");
   /** How soon each action asked for a sync, in milliseconds. */

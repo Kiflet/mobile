@@ -178,6 +178,8 @@ flowchart TB
 - **Notices** stay until dismissed, across restarts (audit M4): an update
   the server refused, or a delivery held for review (section 9).
 - **The newest unseen message** from the office, if any.
+- **Unfinished deliveries,** when there are any on a load that is no longer
+  the driver's, or is over (section 6).
 - **On the road:** a card for each load on the road (in transit, delayed,
   arrived, problem), with the destination, the distance and direction from
   the last fix, the due time, and the main move. Usually one, sometimes
@@ -279,9 +281,9 @@ buttons above it.
 | Status | Main button | Others (today's rules) |
 |---|---|---|
 | Assigned | Start trip | Report a problem |
-| In transit | I've arrived | Report a delay, Report a problem |
-| Delayed | Back on the road | Update the delay, I've arrived, Report a problem |
-| Problem | Back on the road | Update the problem, Report a delay, I've arrived |
+| In transit | I've arrived | Report a delay, Report a problem, Record delivery |
+| Delayed | Back on the road | Update the delay, I've arrived, Report a problem, Record delivery |
+| Problem | Back on the road | Update the problem, Report a delay, I've arrived, Record delivery |
 | Arrived | Record delivery | Report a problem |
 | Delivered, Cancelled | none | Message the office |
 
@@ -336,8 +338,7 @@ When a move has waited 15 minutes for data (the server's
 
 ### The menu (⋮)
 
-The SMS codes for this load; **Record delivery** when allowed but not the main
-move.
+The SMS codes for this load.
 
 ### When it is gone
 
@@ -359,23 +360,26 @@ nothing.
 │ ‹  Record delivery          Cancel   │
 │ 7K3M to Adama                        │
 ├──────────────────────────────────────┤
-│ ✓ You are at the drop-off (120 m)    │  or the warning below
+│ ⌖ You are at the drop-off, 120 m     │  or the warning below
 ├──────────────────────────────────────┤
-│ 1  Who received it?                  │
-│ [ Name                             ] │
+│ Who received it?                     │
+│ Name                                 │
+│ [                                  ] │
 │ ( <receiver> ) ( <recent> ) ( … )    │  suggestions
-│ [ Phone (optional)                 ] │
+│ Phone, if you have it                │
+│ [                                  ] │
 ├──────────────────────────────────────┤
-│ 2  Photos              0 of 3        │
-│ [ + Take a photo ]                   │
+│ Photos                       0 of 3  │
 │ The goods, and the signed or stamped │
 │ delivery paper.                      │
+│ [ Take a photo ]                     │
 ├──────────────────────────────────────┤
-│ 3  Signature                         │
+│ Signature                            │
 │ [ Hand the phone over to sign ]      │
 ├──────────────────────────────────────┤
-│ 4  Notes (optional)                  │
-│ (Left with security) (At reception)  │
+│ Notes                                │
+│ (Left with security)                 │
+│ (Left at reception)                  │
 │ (Part delivered) (Damaged)           │
 │ [                                  ] │
 ├──────────────────────────────────────┤
@@ -385,86 +389,102 @@ nothing.
 └──────────────────────────────────────┘
 ```
 
-**1. Who received it** (AC-020.4, AC-020.5). The name is required. Under it,
-one-tap suggestions: the receiver named on the load, the customer, and
-people who signed for this receiver before (`recent_recipients`), as the
-PWA offers. The phone number is optional, with the number keypad. Name
-limits count characters, not bytes, so Amharic names get their full
-length (audit W9).
+**Who received it** (AC-020.4, AC-020.5). The name is required. Under it,
+one-tap suggestions: the receiver named on the load, or the customer when
+none is, and people who signed for this receiver before
+(`recent_recipients`), as the PWA offers. The phone number is optional, with
+the number keypad. One that isn't an Ethiopian mobile number is said to be
+wrong before the delivery is saved, "Correct it, or leave it empty": the
+server would leave it out, and nobody would know. Name limits count
+characters, not bytes, so Amharic names get their full length (audit W9).
 
-**2. Photos** (FR-021). Up to `max_photos` (3 today), optional.
+**Photos** (FR-021). Up to `max_photos` (3 today), optional.
 
-- The camera opens inside the app (AC-021.2), full screen, with a large
-  shutter button, the flash (auto, on, off), and the hint "The goods, and
-  the signed or stamped delivery paper".
-- After each shot: the photo large, with **Retake** and **Use photo**
-  (AC-021.7).
+- The camera opens inside the app (AC-021.2), full screen and dark, with a
+  large shutter button, the flash (auto, on, off), and the hint "The goods,
+  and the signed or stamped delivery paper".
+- After each shot: the photo large, as it will be sent, with **Retake** and
+  **Use photo** (AC-021.7).
 - Each photo records the time and the phone's position when taken
   (AC-021.3, AC-021.4), is made smaller on the phone (section 7 of the
   architecture), and shows as a thumbnail with a remove button.
 - Camera not allowed: "Kiflet needs the camera to photograph the
-  delivery" and a button to Android's settings. The delivery can still be
-  saved without photos.
+  delivery", and **Allow the camera**, or **Open settings** once Android no
+  longer asks. The delivery can still be saved without photos.
 
-**3. Signature** (FR-020). A button opens the pad full screen, sideways if
-the phone is turned, with the receiver's name above a line, **Clear**
-(AC-020.3) and **Done**. The drawing survives turning the phone (audit
-M7). **Done** needs more than a dot. The signature then shows as a
-picture on the form, with **Sign again**. Required, as in the PWA.
+**Signature** (FR-020). A button opens the pad full screen, sideways if the
+phone is turned, also when its rotation is locked: "<name>, please sign that
+you received this load", what the load is, a white pad with a line to sign on,
+**Clear** (AC-020.3) and **Done**. The drawing survives turning the phone
+(audit M7) and the app being closed. **Done** needs more than a dot. The
+signature then shows as a picture on the form, with **Sign again**. Required,
+as in the PWA.
 
-**4. Notes** (FR-023). Ready-made notes as chips that add their words
+**Notes** (FR-023). Ready-made notes as chips that add their words, once
 (AC-023.3), and free text up to 500 characters with a counter (AC-023.2).
 
 ### The place check
 
-On opening, the app asks for a fresh fix (15 s at most) and compares it
-with the drop-off (FR-022). `tolerance_m` comes with each load: 500 m for
-a pinned drop-off, 15 km for a town.
+On opening, the app asks for a fresh fix (15 s at most, or one up to a minute
+old) and compares it with the drop-off (FR-022), and again when the driver
+comes back to it from another app. `tolerance_m` comes with each
+load: 500 m for a pinned drop-off, 15 km for a town.
 
-- **Close enough:** "You are at the drop-off (120 m)" in green.
-- **Too far:** a warning instead, with the distance and the two choices of
+- **Close enough:** "You are at the drop-off, 120 m" in green.
+- **Too far:** a yellow card instead, with the distance and the two choices of
   AC-022.2:
 
   ```
   ┌──────────────────────────────────────┐
-  │ ⚠ You are 2.4 km from the drop-off.  │
-  │ [ I'll go to the drop-off ]          │
-  │ Delivering here? Choose why:         │
+  │ You are 2.4 km from the drop-off     │
+  │ [ I'll go there ]                    │
+  │ Delivering here? Say why:            │
   │ ( Met the receiver elsewhere )       │
   │ ( The address on the load is wrong ) │
   │ ( The phone's location is wrong )    │
-  │ ( Other: write why )                 │
+  │ ( Other )                            │
   └──────────────────────────────────────┘
   ```
 
   The reasons are the config's `location_reasons`; "Other" needs a note.
-- **No fix:** "Can't find your location. You can still save; the office
+  **I'll go there** goes back to the load and keeps what was written.
+- **No fix:** "Can't find your location. You can still save: the office
   will see it was saved without one." The PWA does the same.
+- **Sharing is paused** (section 11): the app doesn't look, and says so. The
+  PWA sends the place all the same; the menu says that nothing is sent.
+- **The load has no pin:** nothing to compare with, and nothing said.
 
 **Save** checks again with a fix up to 10 s old (or one up to 10 minutes
-old if no fresh one comes), then saves. A missing name, a missing
-signature or a missing reason scrolls to that part and says what is
-needed, in one line, next to it.
+old if no fresh one comes within 10 s), then saves. A driver who has moved
+closer since needs no reason, and the one chosen is left out; one who has
+moved off is asked for it. A missing name, signature or reason scrolls to that
+part and says what is needed, in one line, next to it.
 
 ### Saving
 
 Saving is one step on the phone: the load becomes delivered, the delivery
 goes into the outbox with its photos and signature, and the draft is
-deleted. A full-screen check mark, a double vibration, and "Delivery
-saved. It will be sent when there is signal." (or "Delivery sent." when it
-went at once), then back to the load.
+deleted. The whole screen turns green with a check mark, to be read at arm's
+length, and the phone vibrates twice: "Delivery saved. It's safe on this phone,
+and goes to the office when there is signal.", which becomes "Delivery sent"
+once the office has it. It stays until **Back to my loads**: a driver who puts
+the phone down to unload still finds it.
 
 ### The draft
 
-- Kept as the form changes, 400 ms after the last change, with the photos
-  and the signature's strokes.
+- Kept as the form changes, 400 ms after the last change, and at once when
+  the app leaves the screen; with the photos, and the signature stroke by
+  stroke. Opening the screen and writing nothing keeps nothing.
 - Survives the app being killed, the phone restarting, and the load being
   taken away by the office (section 9).
 - Reopening the screen restores it, with "Your unfinished delivery is
-  back".
+  back."
 - **Back** keeps it. **Cancel** asks first: "Delete this delivery? The
-  name, photos and signature will be deleted." **Delete** and **Keep**.
-- Home marks a load with a draft: "Delivery started".
+  name, photos and signature will be deleted." **Delete it** and **Keep it**.
+- Home and the load mark it: "Delivery started".
+- **Unfinished deliveries** on Home, above the loads on the road, lists those
+  begun on a load that was taken away or that the office has finished
+  meanwhile. They can still be saved, and the office checks them.
 
 ---
 

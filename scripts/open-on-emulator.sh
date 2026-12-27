@@ -5,7 +5,9 @@
 # must outlive the app being stopped. Then opens the debug screen and
 # tries to sign in, and checks the database the app made. Last, signs a driver
 # in by writing to it (scripts/sample-loads.sql), records a trip with the screen
-# off (scripts/record-on-emulator.sh), and shows Home, a load, a report, the messages, and the menu with what it opens; fills the phone, for the
+# off (scripts/record-on-emulator.sh), and shows Home, a load, a report, the
+# messages, and the menu with what it opens; records a delivery with the camera
+# and a finger (scripts/deliver-on-emulator.sh); fills the phone, for the
 # warning and Android's settings behind it; asks for an update; deletes
 # everything on the phone, and checks that it is gone. Needs an emulator image
 # that allows `adb root`, one without Google Play.
@@ -38,16 +40,22 @@ see() {
   exit 1
 }
 
-# Taps the middle of what has these words, on the screen `see` last saw. A
-# field has the same words as its label, and comes last: `tap <words> '$'`.
-tap() {
-  local bounds x1 y1 x2 y2
-  bounds="$(adb exec-out cat /data/local/tmp/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" | sed -n "${2:-1}p" |
-    grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9\n' ' ')" || {
-    echo "There is no \"$1\" to tap."
-    exit 1
+# The left, top, right and bottom of what has these words, on the screen `see`
+# last saw. A field has the same words as its label, and comes last:
+# `box <words> '$'`.
+box() {
+  adb exec-out cat /data/local/tmp/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" | sed -n "${2:-1}p" |
+    grep -oE '\[[0-9]+,[0-9]+\]\[[0-9]+,[0-9]+\]' | tr -c '0-9\n' ' ' || {
+    echo "There is no \"$1\" on the screen." >&2
+    return 1
   }
-  read -r x1 y1 x2 y2 <<< "$bounds"
+}
+
+# Taps its middle.
+tap() {
+  local at x1 y1 x2 y2
+  at="$(box "$@")"
+  read -r x1 y1 x2 y2 <<< "$at"
   adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
 }
 
@@ -156,6 +164,7 @@ follow change-pin
 see "$(words en changePin.old)" change-pin-day
 follow sign-out
 see "$(words en leave.one)" sign-out-day
+. scripts/deliver-on-emulator.sh
 
 # Leaves the apps this many KB. What df counts as free, root alone may use.
 fill() {
@@ -235,8 +244,12 @@ if [ "$found" != "0 0 all_deleted " ]; then
   exit 1
 fi
 if adb shell "cat $database $database-wal" |
-  grep -aF "Sheba Construction" > /dev/null; then
+  grep -aE "Sheba Construction|Hawassa Textile" > /dev/null; then
   echo "A customer's name is still in the database's file."
+  exit 1
+fi
+if [ -n "$(delivery_files)" ]; then
+  echo "A delivery's photo or signature is still on the phone."
   exit 1
 fi
 echo "Everything was deleted."

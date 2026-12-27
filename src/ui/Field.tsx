@@ -22,17 +22,20 @@ type Props = Pick<
   secret?: boolean;
   /** What is wrong with it. The cursor goes there. */
   problem?: string;
+  /** Unless the screen shows the driver the first of several itself. */
+  staysPut?: boolean;
 };
 
 // What a driver types: large, its name above it, its problem below it.
-export function Field({ label, value, onChange, secret, problem, ...input }: Props) {
+export function Field(props: Props) {
+  const { label, value, onChange, secret, problem, staysPut = false, ...input } = props;
   const colors = useTheme();
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
   const field = useRef<ComponentRef<typeof TextInput>>(null);
   useEffect(() => {
-    if (problem) field.current?.focus();
-  }, [problem]);
+    if (problem && !staysPut) field.current?.focus();
+  }, [problem, staysPut]);
   const edge = { borderColor: colors[problem ? "bad" : "edge"] };
   return (
     <View style={styles.all}>

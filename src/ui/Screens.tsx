@@ -70,6 +70,8 @@ export function Screens() {
         <Stack
           screenOptions={{
             headerShown: false,
+            // Said for each: once one can be turned, those that say nothing can.
+            orientation: "portrait_up",
             contentStyle: { backgroundColor: colors.ground },
           }}
         >
@@ -78,6 +80,10 @@ export function Screens() {
             <Stack.Screen name="loads/[id]/index" />
             <Stack.Screen name="loads/[id]/report/[to]" />
             <Stack.Screen name="loads/[id]/messages" />
+            <Stack.Screen name="loads/[id]/deliver" />
+            <Stack.Screen name="loads/[id]/photo" />
+            <Stack.Screen name="loads/[id]/signature" options={{ orientation: "all" }} />
+            <Stack.Screen name="loads/[id]/saved" />
             <Stack.Screen name="menu" />
             <Stack.Screen name="messages" />
             <Stack.Screen name="sending" />

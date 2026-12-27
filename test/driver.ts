@@ -1,7 +1,8 @@
 import { asc, sql } from "drizzle-orm";
 
-import { deliver, draftOwner } from "@/actions/deliver";
+import { deliver } from "@/actions/deliver";
 import { move } from "@/actions/move";
+import { draftOwner } from "@/data/drafts";
 import { loadOf } from "@/data/loads";
 import { syncStateOf } from "@/data/meta";
 import { waitingCount } from "@/data/outbox";

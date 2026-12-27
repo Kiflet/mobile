@@ -1,9 +1,10 @@
 import { loadOf } from "@/data/loads";
+import { draftOwner } from "@/data/drafts";
 import { waitingFor } from "@/data/outbox";
 import { drafts, files } from "@/data/schema";
 
 import { Phone } from "../../test/phone";
-import { deliver, draftOwner } from "./deliver";
+import { deliver } from "./deliver";
 
 const form = {
   recipientName: " አልማዝ በቀለ ",

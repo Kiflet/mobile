@@ -5,17 +5,21 @@ import { ChangePin } from "@/ui/ChangePin";
 import { ChoosePin } from "@/ui/ChoosePin";
 import { Conversation } from "@/ui/Conversation";
 import { DeleteAll } from "@/ui/DeleteAll";
+import { Deliver } from "@/ui/Deliver";
 import { ForgotPin } from "@/ui/ForgotPin";
 import { Home } from "@/ui/Home";
 import { Language } from "@/ui/Language";
 import { Load } from "@/ui/Load";
 import { Menu } from "@/ui/Menu";
 import { Messages } from "@/ui/Messages";
+import { Photo } from "@/ui/Photo";
 import { Recording } from "@/ui/Recording";
 import { Report } from "@/ui/Report";
+import { Saved } from "@/ui/Saved";
 import { Screens } from "@/ui/Screens";
 import { Sending } from "@/ui/Sending";
 import { SignIn } from "@/ui/SignIn";
+import { Signature } from "@/ui/Signature";
 import { SignOut } from "@/ui/SignOut";
 import { SmsCodes } from "@/ui/SmsCodes";
 import { Storage } from "@/ui/Storage";
@@ -42,6 +46,10 @@ export async function openApp<P extends Phone>(inMemory: P, initialUrl = "/") {
       "loads/[id]/index": Load,
       "loads/[id]/report/[to]": Report,
       "loads/[id]/messages": Conversation,
+      "loads/[id]/deliver": Deliver,
+      "loads/[id]/photo": Photo,
+      "loads/[id]/signature": Signature,
+      "loads/[id]/saved": Saved,
       menu: Menu,
       messages: Messages,
       sending: Sending,

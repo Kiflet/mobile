@@ -1,16 +1,12 @@
-import { and, eq } from "drizzle-orm";
-
 import { write } from "@/data/db";
+import { draftIs, filesOfDraft } from "@/data/drafts";
 import { loadOf } from "@/data/loads";
 import { append, waitingFor } from "@/data/outbox";
 import { drafts, files } from "@/data/schema";
-import { missingFrom, type DeliveryForm } from "@/domain/delivery";
+import { problemsOf, type DeliveryForm } from "@/domain/delivery";
 import type { Place } from "@/domain/outbox";
 
 import { SYNC_SOON_MS, type Work } from "./work";
-
-/** The owner of the files of a delivery not yet saved. */
-export const draftOwner = (shipmentId: string) => `draft:${shipmentId}`;
 
 export interface Delivery {
   shipmentId: string;
@@ -31,17 +27,13 @@ export function deliver(work: Work, { shipmentId, form, place }: Delivery): stri
     const saved = waitingFor(tx, work.driverId, shipmentId).find((i) => i.kind === "pod");
     if (saved) return saved.clientId;
 
-    const ofDraft = and(
-      eq(files.driverId, work.driverId),
-      eq(files.owner, draftOwner(shipmentId)),
-    );
+    const ofDraft = filesOfDraft(work.driverId, shipmentId);
     const kinds = tx.select({ kind: files.kind }).from(files).where(ofDraft).all();
-    const missing = missingFrom(
-      form,
-      kinds.some((file) => file.kind === "signature"),
-    );
-    // The screen asks for these first.
-    if (missing.length) throw new Error(`deliver: missing ${missing.join(", ")}`);
+    const signed = kinds.some((file) => file.kind === "signature");
+    // The screen asks for all of it first; only it knows whether it is far, and
+    // gives no reason when it isn't.
+    const problems = problemsOf(form, { signed, far: form.locationReason !== "" });
+    if (problems.length) throw new Error(`deliver: without ${problems.join(", ")}`);
 
     const id = work.newId();
     append(tx, {
@@ -59,9 +51,7 @@ export function deliver(work: Work, { shipmentId, form, place }: Delivery): stri
       now: work.now(),
     });
     tx.update(files).set({ owner: id }).where(ofDraft).run();
-    tx.delete(drafts)
-      .where(and(eq(drafts.driverId, work.driverId), eq(drafts.shipmentId, shipmentId)))
-      .run();
+    tx.delete(drafts).where(draftIs(work.driverId, shipmentId)).run();
     return id;
   });
   work.requestSync(SYNC_SOON_MS);

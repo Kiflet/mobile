@@ -1,4 +1,5 @@
 import { sql } from "drizzle-orm";
+import type { PictureRef } from "expo-camera";
 import {
   createContext,
   use,
@@ -11,10 +12,12 @@ import {
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 
+import type { KeptFile } from "@/actions/draft";
 import type { Work } from "@/actions/work";
 import { rowOf, type Db } from "@/data/db";
 import { syncStateOf } from "@/data/meta";
 import type { Recording } from "@/domain/gps";
+import type { Place } from "@/domain/outbox";
 import { signedInDriver, type SessionWork } from "@/session/session";
 import type { Scheduler } from "@/sync/scheduler";
 
@@ -36,6 +39,16 @@ export const createActivity = () =>
     freeKb: null,
     recording: null,
   }));
+
+/** The files of a delivery (src/platform/media.ts). */
+export interface Media {
+  /** Makes the camera's picture small enough to send. It is no one's yet. */
+  shrink(picture: PictureRef, to: { maxPx: number; quality: number }): Promise<string>;
+  /** Moves such a picture to where the phone never clears it away. */
+  keepPhoto(uri: string, shipmentId: string): Promise<KeptFile>;
+  /** Keeps a signature, from a PNG in base64. */
+  keepSignature(png: string, shipmentId: string): Promise<KeptFile>;
+}
 
 /** What the screens need of the phone (src/platform/phone.ts). */
 export interface AppPhone extends SessionWork {
@@ -60,6 +73,15 @@ export interface AppPhone extends SessionWork {
   /** The app's own version. */
   appVersion: string;
   deleteFiles(uris: string[]): void;
+  media: Media;
+  /**
+   * Where the phone is: as it knew it so many seconds ago at most, or as it
+   * finds out within `waitS`, or else as it knew it in the last ten minutes.
+   * Null when it can't tell. Never rejects.
+   */
+  findPlace(how: { knownS: number; waitS: number }): Promise<Place | null>;
+  /** Opens the phone's own settings for Kiflet, where it can be allowed more. */
+  openSettings(): void;
 }
 
 /** The phone once its database is open. */

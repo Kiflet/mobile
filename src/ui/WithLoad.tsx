@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Work } from "@/actions/work";
 import { configOf } from "@/data/config";
+import { draftOf } from "@/data/drafts";
 import { loadOf, type Load } from "@/data/loads";
 import { getMeta } from "@/data/meta";
 import type { Config } from "@/domain/config";
@@ -26,31 +27,39 @@ export interface OfLoad {
   officePhone: string;
 }
 
+type Shows = {
+  show: ComponentType<OfLoad>;
+  /** Also a load taken off the driver, while its delivery is begun. */
+  withDraft?: boolean;
+};
+
 /**
  * Shows the load the address names, for as long as it is the driver's: the
  * office may take it away while its screen is open.
  */
-export function WithLoad({ show }: { show: ComponentType<OfLoad> }) {
+export function WithLoad(shows: Shows) {
   const { id } = useLocalSearchParams<{ id: string }>();
   const work = useWork();
   // For the moment between signing out and the sign-in screen.
-  return work && <LoadWith {...{ work, id, show }} />;
+  return work && <LoadWith {...{ work, id, ...shows }} />;
 }
 
-type Props = { work: Work; id: string; show: ComponentType<OfLoad> };
+type Props = Shows & { work: Work; id: string };
 
-function LoadWith({ work, id, show: Show }: Props) {
+function LoadWith({ work, id, show: Show, withDraft = false }: Props) {
   const { i18n } = useTranslation();
   const { driverId } = work;
   const now = useServerTime(driverId);
-  const { load, config, officePhone } = useLive((db) => ({
+  const { load, begun, config, officePhone } = useLive((db) => ({
     load: loadOf(db, driverId, id),
+    begun: withDraft && draftOf(db, driverId, id) !== null,
     config: configOf(db),
     officePhone: getMeta(db, `profile:${driverId}`)?.office_phone ?? "",
   }));
   const label = labels(config, i18n.language);
   // One kept for what isn't sent yet is no longer theirs to drive.
-  if (!load || load.removedReason !== null) return <Gone officePhone={officePhone} />;
+  if (!load || (load.removedReason !== null && !begun))
+    return <Gone officePhone={officePhone} />;
   return <Show {...{ work, load, config, label, now, officePhone }} />;
 }
 

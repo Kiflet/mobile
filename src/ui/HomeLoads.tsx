@@ -10,6 +10,7 @@ import { detailsOf, townOf } from "@/domain/details";
 import type { Move } from "@/domain/moves";
 
 import { AppText } from "./AppText";
+import { DeliveryBegun } from "./DeliveryBegun";
 import { Button } from "./Button";
 import { Card } from "./Card";
 import { Icon } from "./Icon";
@@ -28,10 +29,14 @@ type Props = {
   now: Date;
   onOpen(): void;
 };
+/** Whether the driver began to record its delivery. */
+type Begun = { begun: boolean };
 
 /** A load on the road: where to, by when, and the one thing to do next. */
-export function RoadCard(props: Props & { main: Move | null; onMove(to: string): void }) {
-  const { load, label, now, main, onOpen, onMove } = props;
+export function RoadCard(
+  props: Props & Begun & { main: Move | null; onMove(to: string): void },
+) {
+  const { load, label, now, begun, main, onOpen, onMove } = props;
   const { t } = useTranslation();
   const due = dueWords(t, load.eta, now);
   return (
@@ -43,6 +48,7 @@ export function RoadCard(props: Props & { main: Move | null; onMove(to: string):
             <Status code={load.status} label={label("status", load.status)} />
             <Ref load={load} />
           </View>
+          {begun && <DeliveryBegun />}
           {load.pending && <ToSend />}
         </View>
       </Pressable>
@@ -60,7 +66,7 @@ export function RoadCard(props: Props & { main: Move | null; onMove(to: string):
 }
 
 /** A load waiting for its driver to set off. */
-export function NextRow({ load, label, now, onOpen }: Props) {
+export function NextRow({ load, label, now, begun, onOpen }: Props & Begun) {
   const { t } = useTranslation();
   const due = dueWords(t, load.eta, now);
   const { consignee_name, customer_name } = detailsOf(load);
@@ -76,7 +82,24 @@ export function NextRow({ load, label, now, onOpen }: Props) {
       <View style={styles.marks}>
         <Status code={load.status} label={label("status", load.status)} />
         <Priority code={load.priority} label={label} />
+        {begun && <DeliveryBegun />}
         {load.pending && <ToSend />}
+      </View>
+    </Pressable>
+  );
+}
+
+/** A delivery begun on a load that is no longer the driver's, or is over. */
+export function UnfinishedRow({ load, label, onOpen }: Omit<Props, "now">) {
+  const { t } = useTranslation();
+  return (
+    <Pressable accessibilityRole="button" onPress={onOpen} style={styles.item}>
+      <Where load={load} />
+      <AppText color="mute">
+        {load.removedReason === null ? label("status", load.status) : t("home.taken")}
+      </AppText>
+      <View style={styles.marks}>
+        <DeliveryBegun />
       </View>
     </Pressable>
   );

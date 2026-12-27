@@ -255,8 +255,8 @@ newer version (M6, when the config says which is recommended). Nothing
 answers `426` before M6 either, so until then only the tests and CI's emulator
 show the update screen. The ready check moves to M4, since its rows are the
 location's permissions. Home and a load leave out the distance to the
-drop-off until M4's positions, the map until there are tiles, and "Record
-delivery" until M5's screen: a load that has arrived has no main button yet.
+drop-off until M4's positions, and the map until there are tiles. "Record
+delivery" came with M5's screen.
 
 In the order a driver meets them: sign-in and PIN, Home, a load, report,
 messages, menu and settings; then the sending pill and sheet, notices,
@@ -316,7 +316,10 @@ the pilot, behind the same `src/location` interface.
 
 1. **Record delivery** (`docs/design.md`, section 6): the in-app camera,
    compression, the signature pad, the draft in SQLite and files, the
-   place check and reasons, saving in one transaction.
+   place check and reasons, saving in one transaction. Built. CI records one
+   on its emulator, with the camera, a finger, the phone turned round and the
+   app closed before it is saved; a real camera and a cheap phone's memory are
+   for the pilot's phones (M6).
 2. **Uploads:** presigned PUTs checked by size and MD5
    (`POST /api/v1/driver/uploads`), and the delivery sent with storage
    keys and each photo's time and place. Built with M2, whose gate needs
@@ -397,7 +400,7 @@ without help; the office reports fewer calls to find out where trucks are.
 | `gps.js` | `src/location`, `src/domain` | the same rules, numbers from the config; a foreground service instead of `watchPosition` and the wake lock |
 | `api.js` | `src/api` | `@kiflet/api`, version headers, gzip |
 | `settings.js` | `src/actions/settings`, the `settings` table | `changeSetting`, `adoptSettings` |
-| `signature.js` | `app/(app)/loads/[id]/signature.tsx` | a pad of our own (gesture handler, SVG, PNG) |
+| `signature.js` | `app/(app)/loads/[id]/signature.tsx` | a pad of our own (SVG, PNG) |
 | `text.js` | `src/i18n/en.json`, `am.json`; the config's `labels` | `STATUS_AM` and `REASON_AM` move to the backend's catalogue (`internal/platform/text`, its phase 1), and reach the app in `labels` |
 | `dom.js` | `src/ui` | |
 | `screens/login.js`, `screens/pin.js` | `app/(auth)/` | |

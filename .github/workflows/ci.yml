@@ -113,7 +113,7 @@ jobs:
           yes | "$tools/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
           echo no | "$tools/avdmanager" create avd -n phone -k "$IMAGE" --device pixel_5
           nohup "$ANDROID_HOME/emulator/emulator" -avd phone -no-window -no-audio \
-            -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+            -no-boot-anim -no-snapshot -gpu swiftshader_indirect -camera-back emulated > emulator.log 2>&1 &
           timeout 300 "$ANDROID_HOME/platform-tools/adb" wait-for-device shell \
             'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done'
       - name: Open the app without a network, in each language and theme
