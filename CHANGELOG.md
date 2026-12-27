@@ -126,6 +126,10 @@ What changed in each release, newest first.
 
 ### Changed
 
+- **The emulator's check of a full phone keeps it full.** Android empties the
+  apps' caches when it next looks, and Kiflet, started after that, rightly
+  opened: the check failed when that came first. It now has Android do so
+  every time, and takes what is freed.
 - **Dependabot leaves `react-dom` alone:** it moves with React, by the Expo
   SDK.
 - **The plan, in line with the backend's revised plan of 2026-11-19**
