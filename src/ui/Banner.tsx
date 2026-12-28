@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react-native";
+import BellOff from "lucide-react-native/icons/bell-off";
 import HardDrive from "lucide-react-native/icons/hard-drive";
 import MapPinOff from "lucide-react-native/icons/map-pin-off";
 import Pause from "lucide-react-native/icons/pause";
@@ -20,6 +21,7 @@ import { sizeWords } from "./words";
 const icons: Record<Warning, LucideIcon> = {
   paused: Pause,
   full: HardDrive,
+  silent: BellOff,
   denied: MapPinOff,
   imprecise: MapPinOff,
   off: MapPinOff,
@@ -34,19 +36,20 @@ type Props = { warning: Warning; officePhone: string };
  */
 export function Banner({ warning, officePhone }: Props) {
   const { t } = useTranslation();
-  const isOurs = warning === "paused" || warning === "full";
+  const ofTrip = warning !== "paused" && warning !== "full" && warning !== "silent";
   return (
     <Card background="late-soft" accessibilityLiveRegion="polite">
       <View style={styles.row}>
         <Icon of={icons[warning]} size={24} />
         <View style={styles.words}>
-          <AppText>{t(isOurs ? `home.${warning}` : `gps.${warning}Help`)}</AppText>
+          <AppText>{t(ofTrip ? `gps.${warning}Help` : `home.${warning}`)}</AppText>
           {warning === "full" && <KifletUses />}
         </View>
       </View>
       {warning === "paused" && <CallOffice number={officePhone} />}
       {warning === "full" && <FreeSpace />}
-      {!isOurs && <TurnOn again={warning === "stopped"} />}
+      {warning === "silent" && <Allow />}
+      {ofTrip && <TurnOn again={warning === "stopped"} />}
     </Card>
   );
 }
@@ -63,6 +66,12 @@ function FreeSpace() {
   const { t } = useTranslation();
   const { freeSpace } = usePhone();
   return <Button label={t("home.freeSpace")} onPress={freeSpace} />;
+}
+
+function Allow() {
+  const { t } = useTranslation();
+  const { allowNotices } = usePhone();
+  return <Button label={t("home.allow")} onPress={allowNotices} />;
 }
 
 function TurnOn({ again }: { again: boolean }) {

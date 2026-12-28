@@ -28,7 +28,8 @@ Home, a load, reports, messages, the menu with its settings, and the sending
 sheet with **Send it by SMS**, the banners for a paused company and a phone
 almost full, and the update screen. Of M4, trips are recorded in the
 background; next is its ready check, then the sync when nothing is recorded.
-Of M5, a delivery is recorded, with its photos and signature; next is push.
+M5 is built: deliveries with their photos and signature, and push, which is
+silent until there are projects at Expo and Firebase (`docs/migration.md`, M0).
 Until it ships, the PWA in Kiflet/backend is what drivers use, and it is the
 reference for how each screen must behave, except where `docs/design.md` says
 otherwise. The PWA has been frozen since
@@ -61,8 +62,8 @@ npm run conformance      # the sync engine against a running backend (README.md)
   rolled-back update must still open the database. Never edit one that has
   shipped.
 - `src/actions`, `src/api`, `src/data`, `src/domain`, `src/location`,
-  `src/session`, `src/sync` and `src/uploads` import no React and no Expo module (lint
-  checks). They run in Node, in the tests, on the real schema
+  `src/push`, `src/session`, `src/sync` and `src/uploads` import no React and no
+  Expo module (lint checks). They run in Node, in the tests, on the real schema
   (`test/phone.ts`); what they need of the phone comes from
   `src/platform/phone.ts`.
 - A change to what the sync sends or applies gets a test on the fake API

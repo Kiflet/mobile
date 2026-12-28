@@ -1,14 +1,14 @@
 import { useLocalSearchParams } from "expo-router";
-import type { ComponentType } from "react";
+import { useEffect, useState, type ComponentType } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Work } from "@/actions/work";
 import { configOf } from "@/data/config";
 import { draftOf } from "@/data/drafts";
 import { loadOf, type Load } from "@/data/loads";
-import { getMeta } from "@/data/meta";
+import { getMeta, syncStateOf } from "@/data/meta";
 import type { Config } from "@/domain/config";
-import { useLive, useServerTime, useWork } from "@/state/phone";
+import { useLive, usePhone, useServerTime, useWork } from "@/state/phone";
 
 import { AppText } from "./AppText";
 import { Button } from "./Button";
@@ -38,15 +38,16 @@ type Shows = {
  * office may take it away while its screen is open.
  */
 export function WithLoad(shows: Shows) {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, ref = "" } = useLocalSearchParams<{ id: string; ref?: string }>();
   const work = useWork();
   // For the moment between signing out and the sign-in screen.
-  return work && <LoadWith {...{ work, id, ...shows }} />;
+  return work && <LoadWith key={id} {...{ work, id, named: ref, ...shows }} />;
 }
 
-type Props = Shows & { work: Work; id: string };
+/** `named` is the reference a notification gave the load it opened. */
+type Props = Shows & { work: Work; id: string; named: string };
 
-function LoadWith({ work, id, show: Show, withDraft = false }: Props) {
+function LoadWith({ work, id, named, show: Show, withDraft = false }: Props) {
   const { i18n } = useTranslation();
   const { driverId } = work;
   const now = useServerTime(driverId);
@@ -57,10 +58,38 @@ function LoadWith({ work, id, show: Show, withDraft = false }: Props) {
     officePhone: getMeta(db, `profile:${driverId}`)?.office_phone ?? "",
   }));
   const label = labels(config, i18n.language);
+  if (!load && named) return <Coming {...{ driverId, named, officePhone }} />;
   // One kept for what isn't sent yet is no longer theirs to drive.
   if (!load || (load.removedReason !== null && !begun))
     return <Gone officePhone={officePhone} />;
   return <Show {...{ work, load, config, label, now, officePhone }} />;
+}
+
+type ComingProps = { driverId: string; named: string; officePhone: string };
+
+/**
+ * A load the driver was notified of, which the phone doesn't have yet: the
+ * notification may well come before the sync that brings it. Gone only once the
+ * server has answered without it.
+ */
+function Coming({ driverId, named, officePhone }: ComingProps) {
+  const { t } = useTranslation();
+  const { sync } = usePhone();
+  const back = useBack();
+  const [asked, setAsked] = useState(false);
+  const trouble = useLive((db) => syncStateOf(db, driverId).trouble);
+  useEffect(() => {
+    void sync.run("woken").then(() => setAsked(true));
+  }, [sync]);
+  if (asked && trouble === null) return <Gone officePhone={officePhone} />;
+  return (
+    <Page title={named}>
+      <AppText variant="title">{t("load.coming", { ref: named })}</AppText>
+      <AppText>{t("load.comingHelp")}</AppText>
+      <Button label={t("load.home")} onPress={back} />
+      <CallOffice number={officePhone} />
+    </Page>
+  );
 }
 
 /** Why it went, a notice on Home says. */

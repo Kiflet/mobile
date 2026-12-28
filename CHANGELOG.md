@@ -132,9 +132,20 @@ What changed in each release, newest first.
   what is unfinished. Saved, it is safe on the phone, and goes to the office by
   itself. A phone number that isn't an Ethiopian mobile's is said to be wrong
   before it is saved; a driver who paused sharing sends no place.
+- **Push notifications** (`docs/migration.md`, M5, step 3): a new load, a
+  change, a cancellation and a message from the office reach the driver with the
+  app closed. A tap opens the load or its messages, also when the phone doesn't
+  have the load yet; one that comes while the app is open has it sync at once.
+  Home asks to be allowed notifications, which nothing did before: on Android 13
+  and later neither these nor the trip's own showed. A driver whose session is
+  ended while the app is off screen is told. No push comes until there are
+  projects at Expo and Firebase.
 
 ### Changed
 
+- **The sync engine is tried against a newer backend**, with its pushes, and
+  `@kiflet/api` is 1.0.25. That backend shows a load's positions only from when
+  it was booked, so the check of a day of positions counts what was stored.
 - **The emulator's check of a full phone keeps it full.** Android empties the
   apps' caches when it next looks, and Kiflet, started after that, rightly
   opened: the check failed when that came first. It now has Android do so

@@ -85,7 +85,9 @@ describe("the banner", () => {
     ["paused", 400 * MB, "paused"],
     ["paused", 10 * MB, "paused"], // the most urgent, alone
   ] as const)("trouble %s with %s KB free: %s", (trouble, freeKb, warning) => {
-    expect(warningOf({ state: { trouble }, recording: null, freeKb })).toBe(warning);
+    expect(
+      warningOf({ state: { trouble }, recording: null, freeKb, mayNotify: null }),
+    ).toBe(warning);
   });
 
   test.each([
@@ -98,10 +100,19 @@ describe("the banner", () => {
     ["off", "off"],
     ["stopped", "stopped"],
   ] as const)("a trip that is %s: %s", (recording, warning) => {
-    const now = { state: { trouble: null }, recording, freeKb: null };
+    const now = { state: { trouble: null }, recording, freeKb: null, mayNotify: null };
     expect(warningOf(now)).toBe(warning);
     // More urgent than space, less than an account that is paused.
     expect(warningOf({ ...now, freeKb: 0 })).toBe(warning ?? "full");
     expect(warningOf({ ...now, state: { trouble: "paused" } })).toBe("paused");
+  });
+
+  test("no notifications: said last, and only once it is known", () => {
+    const now = { state: { trouble: null }, recording: null, freeKb: null };
+    expect(warningOf({ ...now, mayNotify: null })).toBeNull();
+    expect(warningOf({ ...now, mayNotify: true })).toBeNull();
+    expect(warningOf({ ...now, mayNotify: false })).toBe("silent");
+    expect(warningOf({ ...now, mayNotify: false, freeKb: 0 })).toBe("full");
+    expect(warningOf({ ...now, mayNotify: false, recording: "denied" })).toBe("denied");
   });
 });

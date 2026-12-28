@@ -15,6 +15,7 @@ import { useLive, usePhone } from "@/state/phone";
 
 import { useTheme } from "./theme";
 import { Toaster } from "./Toaster";
+import { useTaps } from "./useTaps";
 
 const i18n = startI18n("en");
 const schemes = { phone: "unspecified", day: "light", night: "dark" } as const;
@@ -23,7 +24,7 @@ const schemes = { phone: "unspecified", day: "light", night: "dark" } as const;
 // isn't signed in, however they got to its screen.
 export function Screens() {
   const colors = useTheme();
-  const { appVersion } = usePhone();
+  const { appVersion, nameNotices } = usePhone();
   const { tooOld, driver, chosen, look, mustChangePin } = useLive((db) => {
     const id = signedInDriver(db);
     return {
@@ -41,7 +42,8 @@ export function Screens() {
   // Android keeps the app running when the phone's language changes.
   useEffect(() => {
     void i18n.changeLanguage(language);
-  }, [language]);
+    nameNotices(language);
+  }, [language, nameNotices]);
 
   // Night on a phone that is set to day, or the other way round: useTheme reads
   // it back.
@@ -57,6 +59,7 @@ export function Screens() {
   const signedOut = chosen ? "sign-in" : "language";
   const signedIn = mustChangePin ? "choose-pin" : "index";
   const start = tooOld ? "update" : driver ? signedIn : signedOut;
+  useTaps(start === "index");
   const only = (screen: typeof start) => ({
     guard: start === screen,
     redirectTo: { name: start },

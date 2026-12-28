@@ -66,6 +66,16 @@ on the phone plugged in. Without them, Expo's servers build it
 (`eas build --profile development`), once the organization has an account
 (`docs/migration.md`, M0).
 
+**With pushes:** they reach a phone through a project at Expo and one at
+Firebase (`docs/migration.md`, M0). Name them to the build:
+
+```bash
+export KIFLET_EXPO_PROJECT=...    # the project's ID at Expo
+export GOOGLE_SERVICES_JSON=...   # the path of Firebase's google-services.json
+```
+
+Without them the app works and gets no pushes.
+
 ## Against the backend
 
 The sync engine's own tests use a fake API. These run it against the real

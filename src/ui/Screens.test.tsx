@@ -330,3 +330,71 @@ describe("a version the server no longer takes", () => {
     expect(screen.getByText("Abebe")).toBeTruthy();
   });
 });
+
+describe("a tapped notification", () => {
+  const push = (type: string, load_id = "load-1") => ({ type, load_id, ref: "7K3M" });
+  async function atWork() {
+    const driver = await Driver.signedIn();
+    chooseLanguage(driver.db, "en");
+    await driver.receive({ id: "load-1" });
+    return openApp(driver);
+  }
+
+  test("a load's opens the load, with Home underneath", async () => {
+    const { tapPush, tap } = await atWork();
+    await tapPush(push("load_changed"));
+    expect(screen).toHavePathname("/loads/load-1");
+    expect(title()).toBe("7K3M");
+    await tap(en.back);
+    expect(screen).toHavePathname("/");
+  });
+
+  test("a message's opens what was written, from any screen", async () => {
+    const { tapPush, tap } = await atWork();
+    await tapPush(push("load_changed"));
+    await tapPush(push("message"));
+    expect(screen).toHavePathname("/loads/load-1/messages");
+    await tapPush({ type: "message" });
+    expect(screen).toHavePathname("/messages");
+    await tap(en.back);
+    expect(screen).toHavePathname("/");
+  });
+
+  test("a cancelled load's, or the app's own, opens Home", async () => {
+    const { tapPush } = await atWork();
+    await tapPush(push("message"));
+    await tapPush(push("load_cancelled"));
+    expect(screen).toHavePathname("/");
+    await tapPush(push("message"));
+    await tapPush(undefined);
+    expect(screen).toHavePathname("/loads/load-1/messages");
+  });
+
+  test("a load the phone doesn't have yet: on its way, then there", async () => {
+    const { phone, tapPush, settle } = await atWork();
+    phone.server.noSignal();
+    await tapPush(push("load_assigned", "load-2"));
+    expect(screen.getByText("Getting load 7K3M…")).toBeTruthy();
+    phone.server.next({ shipments: [aLoad({ id: "load-2", ref: "9QX2" })] });
+    await settle(() => phone.sync.run("asked"));
+    expect(title()).toBe("9QX2");
+  });
+
+  test("a load that isn't theirs after all: gone, once the server has said so", async () => {
+    const { tapPush, tap } = await atWork();
+    await tapPush(push("load_assigned", "load-2"));
+    expect(screen.getByText(en.load.gone)).toBeTruthy();
+    await tap(en.load.home);
+    expect(screen).toHavePathname("/");
+  });
+
+  test("shows nothing to someone who isn't signed in", async () => {
+    const driver = await Driver.signedIn();
+    chooseLanguage(driver.db, "en");
+    await driver.receive({ id: "load-1" });
+    await endSession(driver, null);
+    const { tapPush } = await openApp(driver);
+    await tapPush(push("message"));
+    expect(title()).toBe(en.signIn.ended);
+  });
+});

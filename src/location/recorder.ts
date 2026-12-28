@@ -68,6 +68,8 @@ export function createRecorder(work: RecorderWork) {
   let looking: Promise<void> | null = null;
   let again = false;
   let cancelRetry = () => undefined as void;
+  /** How many times the notification was to be shown anew. */
+  let shown = 0;
 
   /** Whose trip, and with which load; null when there is none to record. */
   function current() {
@@ -129,7 +131,7 @@ export function createRecorder(work: RecorderWork) {
       blocked ?? (parked ? "parked" : saving ? "saving" : "recording");
     const asked = askFor(configOf(db).gps, { parked }, saving);
     const notice = work.notice(recording);
-    const wanted = JSON.stringify([driverId, asked, notice]);
+    const wanted = JSON.stringify([driverId, asked, notice, shown]);
     // Nothing says when it is turned on.
     if (blocked === "off") lookSoon();
     if (wanted !== given) {
@@ -172,6 +174,12 @@ export function createRecorder(work: RecorderWork) {
     return looking;
   }
 
+  /** Android has dropped the notification, if it wasn't allowed to show any. */
+  function showNotice(): Promise<void> {
+    shown++;
+    return look();
+  }
+
   async function onFix(fix: Position) {
     // Off screen, the sync's own timers wait for this.
     ringDue();
@@ -191,7 +199,7 @@ export function createRecorder(work: RecorderWork) {
     await look();
   }
 
-  return { look };
+  return { look, showNotice };
 }
 
 export type Recorder = ReturnType<typeof createRecorder>;

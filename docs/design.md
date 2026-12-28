@@ -172,8 +172,8 @@ flowchart TB
   and the signed-in driver's name and vehicle plate, so a shared phone
   shows at a glance whose app it is.
 - **Banners,** at most one, the most urgent first: company paused,
-  location off or not allowed, storage low, battery saver on, a newer
-  version recommended. Each has the one button that fixes it. Being signed
+  location off or not allowed, storage low, notifications not allowed,
+  battery saver on, a newer version recommended. Each has the one button that fixes it. Being signed
   out has a screen of its own (section 10).
 - **Notices** stay until dismissed, across restarts (audit M4): an update
   the server refused, or a delivery held for review (section 9).
@@ -624,7 +624,7 @@ have a load." What keeps a trip from being recorded is a banner on Home too.
 |---|---|---|---|
 | Toast | a line at the bottom | 4 s (5 s with Undo, 8 s for what went wrong) | "Trip started", "Message saved" |
 | Notice | a card on Home with **Dismiss** | until dismissed | refused updates, deliveries held for review |
-| Banner | a card at the top of Home, one at a time | while the cause lasts | paused, location off, storage low |
+| Banner | a card at the top of Home, one at a time | while the cause lasts | paused, location off, storage low, notifications not allowed |
 | Full screen | replaces the app | until resolved | update required, no space at all, sign in |
 
 Each change is also announced to TalkBack (section 15). A save vibrates
@@ -653,6 +653,7 @@ their work is safe if it is, and the one thing to do. The backend's
 | This version is too old (426) | full screen: "Update Kiflet to keep sending. This version of Kiflet is too old. 3 updates are safe on this phone, and go once Kiflet is updated." And, with anything unsent on the phone: "Don't delete the old Kiflet first: what hasn't been sent would be lost." It goes by itself once Kiflet is updated, without a signal too, or if the server takes the version after all | Update (Google Play, or the website on a phone without it); the website; call the office |
 | A newer version recommended | banner: "A newer Kiflet is ready." | Update; Not now |
 | Location not allowed, or turned off | banner, and the GPS indicator says so | Turn on |
+| Notifications not allowed (Android 13 and later ask) | banner: "Kiflet isn't allowed to tell you about new loads and messages." | Allow (Android's question, or its settings once it asks no more) |
 | Recording stopped by the phone (battery manager) | on the next start: "Your phone stopped Kiflet from recording at 11:20." and the steps for this phone's maker | Fix it; Not now |
 | The phone restarted during a trip | a notification: "Open Kiflet to keep recording your trip." | Open the app |
 | Storage low: under 50 MB free on the phone | banner: "Your phone is almost full. Kiflet may stop recording your trip." with what Kiflet itself uses, so that nobody deletes it for the space | Free space (Android's storage settings) |
@@ -758,7 +759,7 @@ Each setting is changed where it is; the rest are screens of their own.
 | Messages | how many are new; a line for each load, newest first, which opens its messages, and in full what was written to every driver or about a load no longer on the phone |
 | Language | አማርኛ or English. Follows the driver to a new phone (AC-026.6) |
 | Battery saver | Off, or On. It also turns on by itself below 20% when not charging, as today |
-| Vibrate | On or Off: when a message comes, and when something is saved |
+| Vibrate | On or Off: when a sync brings a message, and when something is saved. How a notification vibrates is set in Android's settings, which an app can't change |
 | Share my location | On, or Paused: "The office will see 'location paused'." (AC-019.6). Paused lasts until turned on again; starting a trip opens "Location paused", with **Share again** |
 | Colours | As the phone, Day, Night; for this phone, whoever drives with it |
 | Storage and data | space used by Kiflet; updates waiting; data used today and this month (AC-026.3, AC-014.6) |
@@ -791,13 +792,15 @@ on the lock screen.
 | Notification | Channel | Text (English) | Tap opens |
 |---|---|---|---|
 | Trip recording (ongoing, while recording) | Trip recording | "Kiflet is recording your trip · 7K3M to Adama" / "· Parked" / "· Location is off" | the load |
-| New load | New work | "New load 9QX2 to Dire Dawa, due Thu 10:00" | the load |
-| Load changed | New work | "7K3M: destination changed by the office" | the load |
-| Load cancelled | New work | "7K3M was cancelled by the office" | the load |
-| Message | Messages | "Message from the office about 7K3M" on the lock screen; the text when unlocked | the messages |
-| Restart reminder | App | "Open Kiflet to keep recording your trip" | Home |
-| Signed out | App | "Sign in to send your 3 updates" | sign in |
+| New load | New work | "New load 9QX2", "To Dire Dawa, due Thu 10:00" | the load; "Getting load 9QX2…" until the phone has it |
+| Load changed | New work | "Load 7K3M changed" | the load |
+| Load cancelled, or no longer the driver's | New work | "Load 7K3M is no longer yours" | Home, where the notice says why |
+| Message | Messages | "Message from the office", "About load 7K3M. Open Kiflet to read it." | the load's messages; all of them for one to every driver |
+| Restart reminder | Your account | "Open Kiflet to keep recording your trip" | Home |
+| Signed out, while the app is off screen | Your account | "Sign in to send 3 updates" | sign in |
 
+The middle four are the server's words, in the driver's language; the rest are
+the app's. They go when the app comes to the screen, but for the trip's.
 The channels and their importance are in section 8 of the architecture.
 A driver can turn a channel down in Android's settings; the ready check
 warns if **Trip recording** or **Messages** is turned off.

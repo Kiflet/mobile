@@ -18,6 +18,8 @@ import { rowOf, type Db } from "@/data/db";
 import { syncStateOf } from "@/data/meta";
 import type { Recording } from "@/domain/gps";
 import type { Place } from "@/domain/outbox";
+import type { Language } from "@/i18n";
+import type { Push } from "@/push/push";
 import { signedInDriver, type SessionWork } from "@/session/session";
 import type { Scheduler } from "@/sync/scheduler";
 
@@ -30,6 +32,8 @@ export interface Activity {
   freeKb: number | null;
   /** How the trip is being recorded; null when there is none to record. */
   recording: Recording | null;
+  /** Whether Kiflet may show notifications; null until it is known. */
+  mayNotify: boolean | null;
 }
 
 export const createActivity = () =>
@@ -38,6 +42,7 @@ export const createActivity = () =>
     syncing: false,
     freeKb: null,
     recording: null,
+    mayNotify: null,
   }));
 
 /** The files of a delivery (src/platform/media.ts). */
@@ -68,6 +73,15 @@ export interface AppPhone extends SessionWork {
   freeSpace(): void;
   /** Asks for what recording the trip needs, or opens the settings that have it. */
   turnOnLocation(): void;
+  /** Asks to be allowed notifications, or opens the settings that allow them. */
+  allowNotices(): void;
+  /** Names the kinds of notification, as Android's settings list them. */
+  nameNotices(language: Language): void;
+  /**
+   * Calls the listener with each notification the driver taps, once, the one
+   * that opened the app too; with null for one that is about nothing.
+   */
+  onTapped(listener: (push: Push | null) => void): () => void;
   /** Where a newer Kiflet is: its page on Google Play, and the website's. */
   updateUrls: { store: string; website: string };
   /** The app's own version. */

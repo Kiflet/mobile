@@ -3,6 +3,7 @@ import { sendMessage } from "@/actions/message";
 import { answerSmsOffer } from "@/actions/sms";
 import { getMeta, setMeta } from "@/data/meta";
 import { smsOffers } from "@/data/sms";
+import { createRegistrar } from "@/push/register";
 import { signIn } from "@/session/session";
 import { waitingPositions } from "@/sync/request";
 
@@ -99,6 +100,22 @@ test("a load cancelled while offline: the move isn't applied, and it says so", a
   expect(phone.heard).toMatchObject([{ kind: "cancelled", shipment_id: load }]);
 });
 
+test("the server is told where to notify the phone", async () => {
+  let asked = 0;
+  const registrar = createRegistrar({
+    ...phone,
+    platform: "android",
+    pushAddress: async () => {
+      asked++;
+      return `ExponentPushToken[${phone.newId()}]`;
+    },
+  });
+  await registrar.look();
+  await registrar.look(); // it has it, so it isn't asked again
+  expect(asked).toBe(1);
+  expect(getMeta(phone.db, `push:${phone.driverId}`)).not.toBeNull();
+});
+
 test("a delivery, with its photo and signature", async () => {
   phone.depart(load);
   phone.deliver(load);
@@ -167,13 +184,16 @@ test("a cursor the server can't honour: everything again, but what is unsent sta
 test("a day of positions arrives whole", async () => {
   phone.depart(load);
   await phone.sync();
-  phone.wait(-24 * 60 * MINUTE);
-  phone.drive(24 * 60, phone.driverId, load);
-  phone.wait(24 * 60 * MINUTE);
+  const day = 24 * 60;
+  phone.wait(-(day - 1) * MINUTE);
+  phone.drive(day, phone.driverId, load);
+  phone.wait((day - 1) * MINUTE);
   await phone.sync();
   expect(waitingPositions(phone.db, phone.driverId)).toBe(0);
+  expect(phone.stored).toBe(day);
+  // The office sees a load's from when it was booked, a moment ago: the last.
   const csv = await office.get(`/app/shipments/${load}/locations.csv`);
-  expect(csv.trim().split("\n")).toHaveLength(1 + 24 * 60);
+  expect(csv.trim().split("\n")).toHaveLength(1 + 1);
 });
 
 test("the config is the real one, and is not fetched again for nothing", async () => {

@@ -1,5 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 
+import type { Schema } from "@kiflet/api";
+
 import { deliver } from "@/actions/deliver";
 import { draftOwner } from "@/data/drafts";
 import { move } from "@/actions/move";
@@ -28,6 +30,8 @@ export class RealPhone extends Driver {
   skew = 0;
   /** The next answer is lost on the way back. */
   loseNext = false;
+  /** How many positions the server has said it stored. */
+  stored = 0;
   private readonly storage = new Map<string, Buffer>();
 
   constructor() {
@@ -39,6 +43,10 @@ export class RealPhone extends Driver {
           this.loseNext = false;
           await answer.arrayBuffer();
           throw new TypeError("Network request failed");
+        }
+        if (answer.ok && answer.url.endsWith("/driver/sync")) {
+          const said = (await answer.clone().json()) as Schema<"SyncResponse">;
+          this.stored += said.locations_stored;
         }
         return answer;
       },

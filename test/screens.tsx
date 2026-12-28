@@ -1,5 +1,6 @@
 import { act, fireEvent, screen } from "@testing-library/react-native";
 
+import { pushOf, type Push } from "@/push/push";
 import { createActivity, type AppPhone } from "@/state/phone";
 import { runSync } from "@/sync/engine";
 import { createScheduler } from "@/sync/scheduler";
@@ -13,7 +14,8 @@ import type { Phone } from "./phone";
  */
 export function forScreens<P extends Phone>(inMemory: P) {
   jest.useFakeTimers();
-  const listeners = new Set<() => void>();
+  const changed = new Set<() => void>();
+  let tapped: ((push: Push | null) => void) | null = null;
   const activity = createActivity();
   const scheduler = createScheduler(
     (why) => runSync(inMemory, why).then(() => null),
@@ -24,8 +26,8 @@ export function forScreens<P extends Phone>(inMemory: P) {
   );
   const phone = Object.assign(inMemory, {
     onChange(listener: () => void) {
-      listeners.add(listener);
-      return () => void listeners.delete(listener);
+      changed.add(listener);
+      return () => void changed.delete(listener);
     },
     sync: { run: scheduler.run, request: inMemory.requestSync },
     activity,
@@ -39,6 +41,12 @@ export function forScreens<P extends Phone>(inMemory: P) {
     freeSpace: jest.fn(),
     turnOnLocation: jest.fn(),
     openSettings: jest.fn(),
+    allowNotices: jest.fn(),
+    nameNotices: jest.fn(),
+    onTapped(listener: (push: Push | null) => void) {
+      tapped = listener;
+      return () => void (tapped = null);
+    },
     findPlace: async (how: { knownS: number; waitS: number }) => {
       inMemory.looked.push(how);
       return inMemory.place;
@@ -61,7 +69,7 @@ export function forScreens<P extends Phone>(inMemory: P) {
     act(async () => {
       start();
       await jest.advanceTimersByTimeAsync(ms);
-      for (const listener of listeners) listener();
+      for (const listener of changed) listener();
     });
   const tap = (name: string | RegExp) =>
     settle(() => fireEvent.press(screen.getByRole("button", { name })));
@@ -71,5 +79,7 @@ export function forScreens<P extends Phone>(inMemory: P) {
     settle(() => fireEvent.press(screen.getByRole("switch", { name })));
   const type = (label: string, words: string) =>
     fireEvent.changeText(screen.getByLabelText(label), words);
-  return { phone, settle, tap, choose, flip, type };
+  /** Taps a notification with this data. */
+  const tapPush = (data: unknown) => settle(() => tapped?.(pushOf(data)));
+  return { phone, settle, tap, choose, flip, type, tapPush };
 }

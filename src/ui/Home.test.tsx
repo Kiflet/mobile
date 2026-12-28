@@ -292,6 +292,17 @@ describe("news", () => {
     expect(shown("Recording")).toBe(false);
   });
 
+  test("notifications not allowed: why it matters, and Allow", async () => {
+    const { phone, tap, settle } = await open();
+    expect(shown("Allow")).toBe(false);
+    await settle(() => phone.activity.setState({ mayNotify: false }));
+    expect(screen.getByText(/tell you about new loads and messages/)).toBeTruthy();
+    await tap("Allow");
+    expect(phone.allowNotices).toHaveBeenCalledTimes(1);
+    await settle(() => phone.activity.setState({ mayNotify: true }));
+    expect(shown("Allow")).toBe(false);
+  });
+
   test("a move goes with where the truck is", async () => {
     const { phone, tap } = await open([onTheRoad]);
     const at = phone.now().getTime();
