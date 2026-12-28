@@ -18,19 +18,36 @@ delivery_failed() {
 
 look() { adb shell uiautomator dump /data/local/tmp/ui.xml > /dev/null 2>&1 || true; }
 
-# Scrolls down until these words are on the screen, and stands still.
+# Scrolls down until what has these words is on the screen, clear of the button
+# at its bottom, or as far up as it goes. A tap in the middle of one half behind
+# that button would press the button.
 reach() {
-  for _ in $(seq 8); do
+  local at bottom before=""
+  for _ in $(seq 12); do
     look
-    if adb exec-out cat /data/local/tmp/ui.xml | grep -F "$1" > /dev/null; then
-      sleep 1
-      look
+    at="$(box "$1" 2> /dev/null | head -1)" || at=""
+    read -r _ _ _ bottom <<< "$at"
+    if [ -n "$at" ] && { [ "$bottom" -lt 1900 ] || [ "$at" = "$before" ]; }; then
       return
     fi
+    before="$at"
     adb shell input swipe 540 1500 540 900 400
     sleep 1
   done
   delivery_failed "\"$1\" is nowhere on the screen"
+}
+
+# Waits until what has these words can be pressed.
+ready() {
+  for _ in $(seq 30); do
+    look
+    if adb exec-out cat /data/local/tmp/ui.xml | grep -oE "<node [^>]*\"$1\"[^>]*>" |
+      grep -F 'enabled="true"' > /dev/null; then
+      return
+    fi
+    sleep 1
+  done
+  delivery_failed "\"$1\" can't be pressed"
 }
 
 # Where the truck is, on the meridian of the drop-off, which is at 8.70.
@@ -77,8 +94,9 @@ reach "$(words en deliver.take)"
 tap "$(words en deliver.take)"
 see permission_allow_foreground_only_button camera-asked
 tap '[^"]*permission_allow_foreground_only_button'
-# Until the camera is ready, the shutter can't be pressed.
-see "content-desc=\"$(words en photo.shoot)\" checkable=\"false\" checked=\"false\" clickable=\"true\" enabled=\"true\"" camera
+see "$(words en photo.shoot)" camera
+# Not before the camera is.
+ready "$(words en photo.shoot)"
 tap "$(words en photo.shoot)"
 see "$(words en photo.use)" photo-taken
 tap "$(words en photo.use)"
