@@ -173,12 +173,15 @@ fill() {
   adb shell fallocate -l $(((left - $1) * 1024)) "/data/local/tmp/full-$1"
 }
 # Takes what is left, and what Android frees after that, until the file that
-# says so has gone. A phone this full empties the apps' caches when it next
-# looks, and Kiflet would find room again.
+# says so has gone: a phone this full empties the apps' caches when it next
+# looks. And 4 MB of what is kept for root, since at exactly nothing Kiflet still
+# opens: SQLite empties a file of 32 KB first, and writes it anew in that room.
 keep_full() {
   adb shell 'cd /data/local/tmp && touch keep-full && n=0
+    kb=$(($(stat -f -c %S /data) / 1024))
+    keep=$(($(stat -f -c %f /data) - $(stat -f -c %a /data) - 4096 / kb))
     while [ -e keep-full ]; do
-      left=$(($(stat -f -c %a /data) * ($(stat -f -c %S /data) / 1024)))
+      left=$((($(stat -f -c %f /data) - keep) * kb))
       if [ $left -gt 0 ]; then fallocate -l ${left}k full-0-$n 2> /dev/null; fi
       n=$((n + 1))
       sleep 0.3
@@ -201,6 +204,8 @@ tap 'I[^ "]*ve arrived'
 see "$(words en toast.full)" not-saved-day
 # As Android does by itself, sooner or later.
 adb shell pm trim-caches 999G
+sleep 1
+adb shell stat -f -c "'Blocks free: %a for the apps, %f for root.'" /data
 start no
 see "$(words en phoneFull.title)" phone-full-day
 adb shell rm /data/local/tmp/keep-full
