@@ -1,5 +1,5 @@
 import { defaultConfig, type Config } from "./config";
-import { buttonsFor, reasonsFor } from "./moves";
+import { buttonsFor, isLeftOver, mayDeliver, reasonsFor } from "./moves";
 
 const to = (...codes: string[]) => codes.map((code) => ({ to: code, move: code }));
 const config: Config = {
@@ -16,13 +16,25 @@ const config: Config = {
 test("the server's first move is the main button, the others keep its order", () => {
   const { main, others } = buttonsFor(config, "in_transit");
   expect(main?.to).toBe("arrived");
-  expect(others.map((move) => move.to)).toEqual(["delayed", "issue"]);
+  expect(others.map((move) => move.to)).toEqual(["delayed", "issue", "delivered"]);
 });
 
-test("the delivery, which has no screen yet, leaves the main button's place empty", () => {
+test("at the drop-off, the main button records the delivery", () => {
   const { main, others } = buttonsFor(config, "arrived");
-  expect(main).toBeNull();
+  expect(main?.to).toBe("delivered");
   expect(others.map((move) => move.to)).toEqual(["issue", "in_transit"]);
+});
+
+test.each([
+  ["in_transit", true],
+  ["arrived", true],
+  ["delivered", false],
+  ["at_customs", false],
+])("the server says whether a load that is %s may be delivered", (status, may) => {
+  expect(mayDeliver(config, status)).toBe(may);
+  // A delivery begun on it is then for Home to show, as on one taken away.
+  expect(isLeftOver(config, { status, removedReason: null })).toBe(!may);
+  expect(isLeftOver(config, { status, removedReason: "reassigned" })).toBe(true);
 });
 
 test.each(["delivered", "at_customs"])("a load that is %s has no buttons", (status) => {

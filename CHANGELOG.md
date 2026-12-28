@@ -123,6 +123,15 @@ What changed in each release, newest first.
   on the phone; past that the older positions are thinned to one every five
   minutes. The sync goes on off screen as well: Android stops an app's timers
   there, so each position rings those that are due.
+- **Record delivery** (`docs/migration.md`, M5, step 1): who received the load,
+  with the likely names a tap away; up to three photos with the camera inside
+  the app; the receiver's signature, on a pad that turns with the phone; and
+  notes. The app says whether the truck is at the drop-off, and asks why when it
+  isn't. All of it is kept as it is written: it outlives the app being closed,
+  the phone restarting and the office taking the load away, and Home shows
+  what is unfinished. Saved, it is safe on the phone, and goes to the office by
+  itself. A phone number that isn't an Ethiopian mobile's is said to be wrong
+  before it is saved; a driver who paused sharing sends no place.
 
 ### Changed
 

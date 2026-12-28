@@ -6,20 +6,21 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import type { Work } from "@/actions/work";
 import { configOf } from "@/data/config";
-import { loadsOf } from "@/data/loads";
+import { draftLoads } from "@/data/drafts";
+import { loadsOf, type Load } from "@/data/loads";
 import { unseenMessages } from "@/data/messages";
 import { getMeta, syncStateOf } from "@/data/meta";
 import { noticesOf } from "@/data/notices";
 import { waitingCount } from "@/data/outbox";
 import { sendingOf, sortLoads, warningOf } from "@/domain/home";
-import { buttonsFor } from "@/domain/moves";
+import { buttonsFor, DELIVERED, isLeftOver } from "@/domain/moves";
 import { useActivity, useLive, usePhone, useServerTime, useWork } from "@/state/phone";
 
 import { AppText } from "./AppText";
 import { Banner } from "./Banner";
 import { GpsSign } from "./GpsSign";
 import { HomeBar } from "./HomeBar";
-import { DoneList, NextRow, RoadCard } from "./HomeLoads";
+import { DoneList, NextRow, RoadCard, UnfinishedRow } from "./HomeLoads";
 import { CallOffice, MessageCard, NoticeCard } from "./News";
 import { Road } from "./Road";
 import { Rows } from "./Rows";
@@ -50,12 +51,16 @@ function HomeOf({ work }: { work: Work }) {
     waiting: waitingCount(db, driverId),
     notices: noticesOf(db, driverId),
     message: unseenMessages(db, driverId)[0],
-    // One the office took away, kept for what isn't sent yet, is no longer
-    // theirs to drive. Its unfinished delivery comes with M5.
-    loads: loadsOf(db, driverId).filter((load) => load.removedReason === null),
+    all: loadsOf(db, driverId),
+    begun: draftLoads(db, driverId),
   }));
   const { config, profile, state, waiting, message } = seen;
-  const { road, next, done } = sortLoads(config, seen.loads);
+  // One the office took away, kept for what isn't sent yet, is no longer theirs
+  // to drive; a delivery begun on it is still theirs to save.
+  const loads = seen.all.filter((load) => load.removedReason === null);
+  const { road, next, done } = sortLoads(config, loads);
+  const isBegun = (load: Load) => seen.begun.has(load.id);
+  const unfinished = seen.all.filter((load) => isBegun(load) && isLeftOver(config, load));
   const label = labels(config, i18n.language);
   const now = useServerTime(driverId);
   const { start } = useMoves(work, config);
@@ -64,7 +69,7 @@ function HomeOf({ work }: { work: Work }) {
 
   const open = (id: string) =>
     router.navigate({ pathname: "/loads/[id]", params: { id } });
-  const about = seen.loads.find((load) => load.id === message?.shipmentId);
+  const about = loads.find((load) => load.id === message?.shipmentId);
   const reply = (id: string) =>
     router.navigate({ pathname: "/loads/[id]/messages", params: { id } });
 
@@ -109,12 +114,26 @@ function HomeOf({ work }: { work: Work }) {
               onReply={about ? () => reply(about.id) : null}
             />
           )}
+          {unfinished.length > 0 && (
+            <Section title={t("home.unfinished")}>
+              <Rows>
+                {unfinished.map((load) => (
+                  <UnfinishedRow
+                    key={load.id}
+                    {...{ load, label }}
+                    onOpen={() => start(load, DELIVERED)}
+                  />
+                ))}
+              </Rows>
+            </Section>
+          )}
           {road.length > 0 && (
             <Section title={t("home.road")}>
               {road.map((load) => (
                 <RoadCard
                   key={load.id}
                   {...{ load, label, now }}
+                  begun={isBegun(load)}
                   main={buttonsFor(config, load.status).main}
                   onOpen={() => open(load.id)}
                   onMove={(to) => start(load, to)}
@@ -129,6 +148,7 @@ function HomeOf({ work }: { work: Work }) {
                   <NextRow
                     key={load.id}
                     {...{ load, label, now }}
+                    begun={isBegun(load)}
                     onOpen={() => open(load.id)}
                   />
                 ))}

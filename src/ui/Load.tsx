@@ -5,6 +5,7 @@ import Phone from "lucide-react-native/icons/phone";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 
+import { draftOf } from "@/data/drafts";
 import { conversationOf } from "@/data/messages";
 import { syncStateOf } from "@/data/meta";
 import { smsOffers } from "@/data/sms";
@@ -16,6 +17,7 @@ import { useLive, usePhone } from "@/state/phone";
 import { AppText } from "./AppText";
 import { Button } from "./Button";
 import { Card } from "./Card";
+import { DeliveryBegun } from "./DeliveryBegun";
 import { CallOffice } from "./News";
 import { Page } from "./Page";
 import { Pair } from "./Pair";
@@ -44,7 +46,8 @@ function LoadOf(props: OfLoad) {
   const over = isFinished(config, load.status);
   const due = over ? { words: null, late: false } : dueWords(t, load.eta, now);
   const { main, others } = buttonsFor(config, load.status);
-  const { offer, clockOffset } = useLive((db) => ({
+  const { begun, offer, clockOffset } = useLive((db) => ({
+    begun: draftOf(db, work.driverId, load.id) !== null,
     offer: smsOffers(db, work.driverId, phone.now(), load.id)[0],
     clockOffset: syncStateOf(db, work.driverId).clockOffset,
   }));
@@ -87,6 +90,7 @@ function LoadOf(props: OfLoad) {
           <AppText style={styles.bold}>{label("reason", load.statusReason)}</AppText>
         )}
         <Priority code={load.priority} label={label} />
+        {begun && <DeliveryBegun />}
         {load.pending && <ToSend />}
       </View>
       {offer && (

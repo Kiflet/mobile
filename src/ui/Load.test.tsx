@@ -213,11 +213,12 @@ describe("a load", () => {
     expect(button("Start trip")).toBeTruthy();
   });
 
-  test("arrived: no main button until a delivery can be recorded", async () => {
-    await open({ status: "arrived" });
-    expect(button("Record delivery")).toBeNull();
+  test("arrived: the main button records the delivery", async () => {
+    const { tap } = await open({ status: "arrived" });
     expect(button("Report a problem")).toBeTruthy();
     expect(button("Back on the road")).toBeTruthy();
+    await tap("Record delivery");
+    expect(title()).toBe(en.deliver.title);
   });
 
   test("over: nothing to do but write to the office", async () => {

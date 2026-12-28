@@ -7,7 +7,7 @@ import type { Load } from "@/data/loads";
 import { placeNow } from "@/data/positions";
 import { settingsOf } from "@/data/settings";
 import type { Config } from "@/domain/config";
-import { reasonsFor } from "@/domain/moves";
+import { DELIVERED, reasonsFor } from "@/domain/moves";
 import { usePhone } from "@/state/phone";
 import { useToasts } from "@/state/toast";
 
@@ -36,8 +36,14 @@ export function useMoves(work: Work, config: Config) {
     }
   }
 
-  /** One tap, or the report's screen for a move that needs a reason. */
+  /** One tap, or the screen of a move that needs more. */
   function start(load: Load, to: string) {
+    if (to === DELIVERED) {
+      return router.navigate({
+        pathname: "/loads/[id]/deliver",
+        params: { id: load.id },
+      });
+    }
     if (!reasonsFor(config, to)) return save(load, to);
     router.navigate({
       pathname: "/loads/[id]/report/[to]",

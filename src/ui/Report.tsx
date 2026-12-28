@@ -1,7 +1,7 @@
 import { Redirect, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pressable, StyleSheet, View } from "react-native";
+import { View } from "react-native";
 
 import { townOf } from "@/domain/details";
 import { OTHER, reasonsFor } from "@/domain/moves";
@@ -11,7 +11,7 @@ import { Button } from "./Button";
 import { Field, Problem } from "./Field";
 import { CallOffice } from "./News";
 import { Page, useBack } from "./Page";
-import { size, useTheme } from "./theme";
+import { Reasons } from "./Reasons";
 import { useMoves } from "./useMoves";
 import { WithLoad, type OfLoad } from "./WithLoad";
 
@@ -65,16 +65,7 @@ function ReportOf({ work, load, config, label, officePhone }: OfLoad) {
         </AppText>
       </View>
       {asked && reason === "" && <Problem words={t("report.choose")} />}
-      <View accessibilityRole="radiogroup" style={styles.reasons}>
-        {reasons.map(({ code, label: words }) => (
-          <Reason
-            key={code}
-            label={label("reason", code, words)}
-            chosen={code === reason}
-            onChoose={() => setReason(code)}
-          />
-        ))}
-      </View>
+      <Reasons chosen={reason} onChoose={setReason} {...{ reasons, label }} />
       <Field
         multiline
         label={t(reason === OTHER ? "report.noteOther" : "report.note")}
@@ -86,53 +77,3 @@ function ReportOf({ work, load, config, label, officePhone }: OfLoad) {
     </Page>
   );
 }
-
-type ReasonProps = { label: string; chosen: boolean; onChoose(): void };
-
-function Reason({ label, chosen, onChoose }: ReasonProps) {
-  const colors = useTheme();
-  const edge = colors[chosen ? "green" : "edge"];
-  const back = colors[chosen ? "green" : "surface"];
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: chosen }}
-      onPress={onChoose}
-      style={[styles.reason, { borderColor: edge, backgroundColor: back }]}
-    >
-      {/* The dot says it too, not the colour alone. */}
-      <View style={[styles.dot, { borderColor: colors[chosen ? "on-green" : "edge"] }]}>
-        {chosen && (
-          <View style={[styles.full, { backgroundColor: colors["on-green"] }]} />
-        )}
-      </View>
-      <AppText color={chosen ? "on-green" : "ink"} style={styles.words}>
-        {label}
-      </AppText>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  reasons: { gap: size.gap + 2 },
-  reason: {
-    minHeight: 58,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: size.gap + size.grid,
-    paddingHorizontal: size.padding,
-    paddingVertical: size.gap,
-    borderWidth: 1.5,
-    borderRadius: size.corner,
-  },
-  dot: {
-    width: 22,
-    height: 22,
-    borderWidth: 2,
-    borderRadius: 11,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  full: { width: 10, height: 10, borderRadius: 5 },
-  words: { fontWeight: "600", flex: 1 },
-});

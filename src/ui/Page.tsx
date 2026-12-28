@@ -8,6 +8,7 @@ import {
   useState,
   type ComponentRef,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -33,29 +34,43 @@ type Props = {
   foot?: ReactNode;
   /** Opens at its end, and stays there as more comes. */
   fromEnd?: boolean;
+  /** At the far end of the bar, out of the thumb's way. */
+  action?: { label: string; onPress(): void };
+  /** What it scrolls with, for a screen that shows the driver one part of it. */
+  scroll?: RefObject<ComponentRef<typeof ScrollView> | null>;
+  /** Doesn't scroll: a finger draws on it. */
+  still?: boolean;
 };
 
 // A screen opened from Home: the green bar with the way back, what the screen
 // shows, and its main button at the bottom.
-export function Page({ title, children, foot, fromEnd = false }: Props) {
+export function Page(props: Props) {
+  const { title, children, foot, fromEnd = false, action, still = false } = props;
   const colors = useTheme();
-  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const own = useRef<ComponentRef<typeof ScrollView>>(null);
+  const scroll = props.scroll ?? own;
   const toEnd = () => {
     if (fromEnd) scroll.current?.scrollToEnd({ animated: false });
   };
   return (
     <View style={[styles.screen, { backgroundColor: colors.ground }]}>
-      <TitleBar title={title} />
+      <TitleBar {...{ title, action }} />
       <KeyboardAvoidingView behavior="padding" style={styles.screen}>
-        <ScrollView
-          ref={scroll}
-          onContentSizeChange={toEnd}
-          onLayout={toEnd}
-          contentContainerStyle={[styles.page, fromEnd && styles.fromEnd]}
-          keyboardShouldPersistTaps="handled"
-        >
-          {children}
-        </ScrollView>
+        {still ? (
+          <SafeAreaView edges={["left", "right"]} style={[styles.screen, styles.page]}>
+            {children}
+          </SafeAreaView>
+        ) : (
+          <ScrollView
+            ref={scroll}
+            onContentSizeChange={toEnd}
+            onLayout={toEnd}
+            contentContainerStyle={[styles.page, fromEnd && styles.fromEnd]}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        )}
         {foot ? <Foot>{foot}</Foot> : <SafeAreaView edges={["bottom"]} />}
       </KeyboardAvoidingView>
     </View>
@@ -68,7 +83,7 @@ export function useBack() {
   return () => (router.canGoBack() ? router.back() : router.replace("/"));
 }
 
-function TitleBar({ title }: { title: string }) {
+function TitleBar({ title, action }: Pick<Props, "title" | "action">) {
   const colors = useTheme();
   const { t } = useTranslation();
   const back = useBack();
@@ -94,6 +109,15 @@ function TitleBar({ title }: { title: string }) {
         >
           {title}
         </AppText>
+        {action && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={action.onPress}
+            style={styles.action}
+          >
+            <AppText color="white">{action.label}</AppText>
+          </Pressable>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -153,6 +177,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
+  action: { minHeight: size.row, justifyContent: "center", paddingHorizontal: 10 },
   title: { fontSize: 27, lineHeight: 36, flex: 1 },
   page: { padding: 14, paddingTop: size.padding, paddingBottom: 24, gap: 14 },
   fromEnd: { flexGrow: 1, justifyContent: "flex-end" },

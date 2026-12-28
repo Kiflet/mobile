@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 
-import { deliver, draftOwner } from "@/actions/deliver";
+import { deliver } from "@/actions/deliver";
+import { draftOwner } from "@/data/drafts";
 import { move } from "@/actions/move";
 import { setMeta } from "@/data/meta";
 import { drafts, files, outbox } from "@/data/schema";

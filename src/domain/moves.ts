@@ -12,16 +12,25 @@ export function reasonsFor(config: Config, to: string) {
 /** The reason that says nothing by itself: the driver writes what happened. */
 export const OTHER = "other";
 
+/** Where recording the delivery leads: a form of its own, not one tap. */
+export const DELIVERED = "delivered";
+
+/** Whether the server would take a delivery of a load in this status. */
+export const mayDeliver = (config: Config, status: string): boolean =>
+  config.moves[status]?.some(({ to }) => to === DELIVERED) ?? false;
+
 /**
- * A load's buttons, in the server's order: the next step, which is the main
- * one, and the others. Recording the delivery is left out until it has its
- * screen (M5); nothing takes its place as the main one.
+ * Whether a delivery begun on this load is no longer the next thing to do on
+ * it, so that Home must show it apart: the load was taken off the driver, or is
+ * over.
  */
+export const isLeftOver = (
+  config: Config,
+  load: { status: string; removedReason: string | null },
+): boolean => load.removedReason !== null || !mayDeliver(config, load.status);
+
+/** A load's buttons, in the server's order: the next step, then the others. */
 export function buttonsFor(config: Config, status: string) {
-  const [first, ...others] = config.moves[status] ?? [];
-  const hasScreen = (move: Move | undefined) => move && move.to !== "delivered";
-  return {
-    main: (hasScreen(first) && first) || null,
-    others: others.filter(hasScreen),
-  };
+  const [main = null, ...others] = config.moves[status] ?? [];
+  return { main, others };
 }

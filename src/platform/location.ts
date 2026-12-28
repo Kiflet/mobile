@@ -12,6 +12,7 @@ import { Linking } from "react-native";
 
 import type { Position } from "@/data/positions";
 import type { Gps } from "@/location/recorder";
+import type { AppPhone } from "@/state/phone";
 
 let watch: { handle: PositionWatchHandle; asked: string } | null = null;
 
@@ -65,6 +66,19 @@ export function createGps(onError: (error: unknown) => void): Gps {
     },
   };
 }
+
+/** The truck may have moved on since. */
+const PAST_MS = 10 * 60_000;
+
+export const findPlace: AppPhone["findPlace"] = async ({ knownS, waitS }) => {
+  try {
+    const fix = await Location.getPosition({ maxCachedAge: knownS, timeout: waitS });
+    if (!fix || Math.abs(Date.now() - fix.timestamp) > PAST_MS) return null;
+    return { lat: fix.coordinates.latitude, lng: fix.coordinates.longitude };
+  } catch {
+    return null; // not allowed, or turned off, which Home says
+  }
+};
 
 /**
  * Puts right, with the driver, what keeps Kiflet from recording: asks for the

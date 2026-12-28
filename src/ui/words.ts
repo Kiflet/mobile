@@ -38,6 +38,13 @@ export function sizeWords(t: T, bytes: number): string {
   return t("storage.mb", { n: mb < 10 ? mb.toFixed(1) : String(Math.round(mb)) });
 }
 
+/** "120 m", "2.4 km", "38 km". */
+export function distanceWords(t: T, metres: number): string {
+  if (metres < 995) return t("distance.m", { n: String(Math.round(metres / 10) * 10) });
+  const km = metres / 1000;
+  return t("distance.km", { n: km < 10 ? km.toFixed(1) : String(Math.round(km)) });
+}
+
 /** What the office wrote. What it did to a load is said in our words. */
 export function messageWords(t: T, message: Pick<Message, "kind" | "note" | "body">) {
   const { kind, note, body } = message;

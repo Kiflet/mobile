@@ -28,6 +28,7 @@ Home, a load, reports, messages, the menu with its settings, and the sending
 sheet with **Send it by SMS**, the banners for a paused company and a phone
 almost full, and the update screen. Of M4, trips are recorded in the
 background; next is its ready check, then the sync when nothing is recorded.
+Of M5, a delivery is recorded, with its photos and signature; next is push.
 Until it ships, the PWA in Kiflet/backend is what drivers use, and it is the
 reference for how each screen must behave, except where `docs/design.md` says
 otherwise. The PWA has been frozen since
