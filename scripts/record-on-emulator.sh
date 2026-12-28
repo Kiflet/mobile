@@ -1,6 +1,6 @@
 # Records a trip on the emulator, part of open-on-emulator.sh, which has just
-# shown Home to a driver with a load who hasn't allowed their location. Allows
-# it, then turns the screen off and drives: the positions must go on, less often
+# shown Home to a driver with a load who has allowed neither their location nor
+# notifications. Allows both, then turns the screen off and drives: the positions must go on, less often
 # when parked and as before after it, also once the app is swiped away. This is
 # what no test in Node can show, nor the PWA do (docs/architecture.md, section 6).
 
@@ -50,12 +50,18 @@ drive() {
 }
 
 at 0
-adb shell pm grant "$app" android.permission.POST_NOTIFICATIONS
 tap "$(words en gps.turnOn)"
 # Its "While using the app", which some Androids write in capitals.
 see permission_allow_foreground_only_button location-asked
 tap '[^"]*permission_allow_foreground_only_button'
+see "$(words en home.silent)" silent-day
+tap "$(words en home.allow)"
+see permission_allow_button notices-asked
+tap '[^"]*permission_allow_button'
 see "$(words en gps.recording)" recording-day
+if adb exec-out cat /data/local/tmp/ui.xml | grep -F "$(words en home.silent)" > /dev/null; then
+  recording_failed "Home still says that notifications aren't allowed"
+fi
 follow recording
 see "$(words en gps.recordingHelp)" recording-page-day
 drive 1 "with the app on screen"

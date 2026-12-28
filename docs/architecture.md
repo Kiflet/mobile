@@ -571,19 +571,42 @@ accepted until the PWA goes.
 
 ## 8. Push notifications
 
-- At sign-in, and whenever it changes, the app registers its Expo push
-  token with `POST /api/v1/driver/push-token` (token, platform, device ID).
+- **Registering** (`src/push/register.ts`): after the first sync of each
+  sign-in, and once a day after that, the app asks Expo for its push token
+  and sends it with `POST /api/v1/driver/push-token` (token, platform, the
+  sync's device ID). The server keeps it for that sign-in alone. Once a day
+  covers a token that has changed, and one the server let go of because Google
+  said the phone was gone. When it can't be told, the app tries again 15
+  minutes later, and notes why in the diagnostics, without the token.
 - **What a push carries:** its type (`load_assigned`, `load_changed`,
   `load_cancelled`, `message`), the load's ID and reference, and a short
   text with no customer name or phone (it may show on a locked screen).
   The app syncs to get the content, so nothing is lost when a push is.
-  The backend's notify worker sends them, the first consumer of its
-  outbox (its phase 3, by M5).
-- **Received while the app runs:** sync at once. **Tapped:** open the load
-  or the messages.
-- **Channels** (Android): Trip recording (low, ongoing), New work (high),
-  Messages (high; vibrates by the driver's setting), App (default: updates,
-  signing in again).
+- **Received while the app is on screen:** shown too, and the app syncs at
+  once. Off screen, Android shows it without telling the app, which syncs when
+  it is opened.
+- **Tapped** (`src/push/push.ts`, `src/ui/useTaps.ts`): opens the load or its
+  messages, with Home underneath; Home alone for a cancelled load, whose
+  notice is there. A load the phone doesn't have yet is "Getting load 7K3M…"
+  until the sync brings it. A tap counts once, though Android brings it again
+  to an app opened from the recent ones. Nobody signed in, a PIN to choose or
+  an update to get comes before what was tapped.
+- **Taken away** when the app comes to the screen, since Home says the same,
+  and when the driver leaves the phone.
+- **Channels** (Android), named in the driver's language: New work (`work`,
+  high), Messages (`messages`, high), Your account (`app`, default: signing in
+  again). The server names the first two; without its channel a push isn't
+  shown. The trip's (low, ongoing) is expo-location's, which names it after the
+  app. Android lets an app say how a channel vibrates only when it makes it, so
+  the **Vibrate** setting is about what the app does itself, and a push's
+  vibration is changed in Android's settings.
+- **Allowed or not:** Android 13 and later show none until the driver allows
+  it. Home has a banner with **Allow**, which asks, or opens Android's settings
+  once Android asks no more.
+- **What it needs:** a project at Expo and one at Firebase
+  (`docs/migration.md`, M0), named to the build by `KIFLET_EXPO_PROJECT` and
+  `GOOGLE_SERVICES_JSON` (README.md). A build without them registers nothing
+  and gets no pushes; all else works.
 - **Phones without Google Play services** never receive a push. The
   60-second sync while the app is open, the background task, and the
   backend's text to a driver whose app hasn't synced for 15 minutes cover
@@ -713,7 +736,7 @@ release.
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | ready check, after an explanation | the trail and the delivery's place |
 | `ACCESS_BACKGROUND_LOCATION` | only if step M4 shows it's needed (section 6) | recording after Android restarts the service |
 | `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` | manifest | the recording service, of type `location` |
-| `POST_NOTIFICATIONS` (Android 13+) | ready check | the trip's notification, messages |
+| `POST_NOTIFICATIONS` (Android 13+) | Home's banner, and the ready check | the trip's notification, messages |
 | `CAMERA` | the first photo | proof of delivery |
 | `RECEIVE_BOOT_COMPLETED` | manifest | the reminder after a restart |
 | `VIBRATE`, `INTERNET` | manifest | a tap felt, a message from the office; the sync |
@@ -832,12 +855,12 @@ src/
   actions/                 move (every status, from the config) and its undo, a delivery's draft, deliver, message, settings
   domain/                  effective(), config helpers, geo, GPS rules (no I/O)
   data/                    schema.ts, migrations, queries
-  platform/                what the core takes from the phone: the database file, the clock, IDs, the token, the battery; a photo made small, a delivery's files; where the phone is; when to sync
+  platform/                what the core takes from the phone: the database file, the clock, IDs, the token, the battery; a photo made small, a delivery's files; where the phone is; notifications and their channels; when to sync
   session/                 signing in and out, the PIN, whose token it is
   sync/                    engine, request building, applying, backoff, lease, scheduler
   location/                the recorder: whether there is a trip, what to ask of the phone
   uploads/                 presigned uploads
-  push/                    token registration, handlers, channels
+  push/                    token registration, what a push says and opens
   api/                     client over @kiflet/api, version headers, gzip, byte counts
   i18n/                    en.json, am.json
   ui/                      theme from @kiflet/tokens, components

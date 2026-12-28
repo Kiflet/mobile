@@ -5,7 +5,8 @@
 # must outlive the app being stopped. Then opens the debug screen and
 # tries to sign in, and checks the database the app made. Last, signs a driver
 # in by writing to it (scripts/sample-loads.sql), records a trip with the screen
-# off (scripts/record-on-emulator.sh), and shows Home, a load, a report, the
+# off (scripts/record-on-emulator.sh), taps notifications
+# (scripts/notify-on-emulator.sh), and shows Home, a load, a report, the
 # messages, and the menu with what it opens; records a delivery with the camera
 # and a finger (scripts/deliver-on-emulator.sh); fills the phone, for the
 # warning and Android's settings behind it; asks for an update; deletes
@@ -100,7 +101,7 @@ if [ "$found" != "$migrations wal 0" ]; then
 fi
 echo "The database has its $migrations migration(s)."
 
-# Opens a screen by its link, as a notification will.
+# Opens a screen by its link.
 follow() { adb shell am start -W -a android.intent.action.VIEW -d "kiflet://$1" "$app"; }
 
 adb shell settings put secure show_ime_with_hard_keyboard 1
@@ -111,6 +112,7 @@ see "Unload at gate 3, not gate 1." home-day
 . scripts/record-on-emulator.sh
 start no
 see "Unload at gate 3, not gate 1." home-recording-day
+. scripts/notify-on-emulator.sh
 follow loads/load-1
 see "Start trip" load-day
 tap "Start trip"

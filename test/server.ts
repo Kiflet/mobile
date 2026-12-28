@@ -134,6 +134,7 @@ export class FakeServer {
         return json(200, { ok: true, message: "A code is on its way." });
       case "/driver/pin":
       case "/driver/logout":
+      case "/driver/push-token":
         return json(200, { ok: true });
       case "/driver/config":
         if (headers.get("If-None-Match") === this.etag) {

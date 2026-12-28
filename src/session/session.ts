@@ -85,6 +85,8 @@ async function begin(work: SessionWork, answer: SignedIn): Promise<string> {
     // How the last session's syncs went says nothing of this one's.
     dropMeta(tx, `sync:${driver.id}`);
     dropMeta(tx, `left:${driver.id}`);
+    // The server notifies a phone for as long as one sign-in lasts.
+    dropMeta(tx, `push:${driver.id}`);
     setMeta(tx, "driver", driver.id);
     dropMeta(tx, "last_driver");
     const language = getMeta(tx, "language");

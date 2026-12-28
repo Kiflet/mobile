@@ -9,21 +9,24 @@ import { AppState, Linking, Platform, Vibration } from "react-native";
 import { createApi } from "@/api/client";
 import type { Db } from "@/data/db";
 import { countBytes, tryNote } from "@/data/diag";
+import { getMeta, setMeta } from "@/data/meta";
 import { settingsOf } from "@/data/settings";
 import { noteVersion } from "@/data/version";
 import { isAlmostFull } from "@/domain/home";
 import { preferredLanguage, resources } from "@/i18n";
 import { chosenLanguage } from "@/session/language";
 import { createRecorder } from "@/location/recorder";
-import { signedInDriver } from "@/session/session";
+import { createRegistrar } from "@/push/register";
+import { lastSession, signedInDriver } from "@/session/session";
 import { createActivity, type AppPhone, type Opened } from "@/state/phone";
 import { LONG_TOAST_MS, useToasts } from "@/state/toast";
-import { fetchConfig, runSync, type SyncWork } from "@/sync/engine";
+import { fetchConfig, runSync, type SyncWork, type Why } from "@/sync/engine";
 import { createScheduler } from "@/sync/scheduler";
 
 import { freeKb, onDatabaseChange, openDatabase, storageKb } from "./database";
 import { createGps, findPlace, turnOnLocation } from "./location";
 import { media } from "./media";
+import * as notices from "./notices";
 import { tokens } from "./tokens";
 
 const app = Constants.expoConfig;
@@ -31,6 +34,8 @@ const appVersion = app?.version ?? "";
 const now = () => new Date();
 /** With less, SQLite may fail to write. */
 const NOTHING_LEFT_KB = 1024;
+/** A message's push comes this long before the sync that brings it, at most. */
+const PUSHED_MS = 60_000;
 
 async function power() {
   const { batteryLevel, batteryState } = await Battery.getPowerStateAsync();
@@ -117,6 +122,8 @@ function open(): Opened | null {
     onVersion: (taken) => noteVersion(db, appVersion, taken),
   });
 
+  let messagePushedAt = -Infinity;
+
   const work = {
     db,
     api,
@@ -133,7 +140,10 @@ function open(): Opened | null {
         if (file.exists) file.delete();
       }
     },
-    onMessages: () => buzz(2),
+    onMessages() {
+      // Its notification has vibrated already.
+      if (performance.now() - messagePushedAt > PUSHED_MS) buzz(2);
+    },
   } satisfies SyncWork;
 
   const activity = createActivity();
@@ -157,11 +167,47 @@ function open(): Opened | null {
     onError: recordingBroke,
   });
 
+  const registrar = createRegistrar({
+    ...work,
+    platform: Platform.OS === "ios" ? "ios" : "android",
+    pushAddress: notices.pushAddress,
+  });
+  const noticesBroke = (error: unknown) =>
+    tryNote(db, now(), "notices_broke", String(error));
+
+  let driver = signedInDriver(db);
+  /** What was told was for the driver who has left; one who was made to is told. */
+  async function lookWhoIsHere() {
+    const before = driver;
+    driver = signedInDriver(db);
+    if (!before || before === driver) return;
+    await notices.clearNotices();
+    const { ended, waiting } = lastSession(db);
+    // They may be driving, and the trip isn't recorded from here on.
+    if (!driver && ended && AppState.currentState !== "active") {
+      await notices.tellSignedOut(language(), waiting);
+    }
+  }
+
+  async function sync(why: Why) {
+    const next = await runSync(work, why);
+    void registrar.look();
+    lookWhoIsHere().catch(noticesBroke);
+    return next;
+  }
+
+  async function lookAtNotices() {
+    const mayNotify = await notices.mayNotify();
+    const isNew = mayNotify && activity.getState().mayNotify === false;
+    activity.setState({ mayNotify });
+    if (isNew) await recorder.showNotice();
+  }
+
   const phone: AppPhone = {
     ...work,
     onChange: onDatabaseChange,
     sync: createScheduler(
-      (why) => runSync(work, why),
+      sync,
       (error) => tryNote(db, now(), "sync_broke", String(error)),
       // Every minute or so, and when the driver comes back to the app.
       (syncing) => activity.setState({ syncing, freeKb: freeKb() }),
@@ -173,6 +219,15 @@ function open(): Opened | null {
     storageKb,
     freeSpace: () => void freeSpace(),
     turnOnLocation: () => void turnOnLocation().catch(recordingBroke).then(recorder.look),
+    allowNotices: () =>
+      void notices.allowNotices().then(lookAtNotices).catch(noticesBroke),
+    nameNotices: (to) => void notices.nameChannels(to).catch(noticesBroke),
+    onTapped: (listener) =>
+      notices.onTap((push, id) => {
+        if (getMeta(db, "tapped") === id) return;
+        listener(push);
+        setMeta(db, "tapped", id);
+      }),
     updateUrls: app?.extra?.updateUrls,
     media,
     findPlace,
@@ -188,9 +243,19 @@ function open(): Opened | null {
   // Not with the screens, as the sync is: a trip goes on without them.
   onDatabaseChange(() => void recorder.look());
   AppState.addEventListener("change", (state) => {
-    if (state === "active") void recorder.look();
+    if (state !== "active") return;
+    void recorder.look();
+    lookAtNotices().catch(noticesBroke);
   });
   void recorder.look();
+  lookAtNotices().catch(noticesBroke);
+
+  notices.onPush((push) => {
+    const isShown = activity.getState().mayNotify === true;
+    if (push?.type === "message" && isShown) messagePushedAt = performance.now();
+    if (push) void phone.sync.run("woken");
+  });
+  onDatabaseChange(() => void lookWhoIsHere().catch(noticesBroke));
 
   /**
    * Syncs now, when the network comes back, and when the app comes to the
@@ -205,12 +270,17 @@ function open(): Opened | null {
       activity.setState({ connected: state.isConnected !== false });
       if (back) void phone.sync.run("woken");
     });
+    // Home says all that the notifications did.
+    const wake = () => {
+      notices.clearNotices().catch(noticesBroke);
+      void phone.sync.run("woken");
+    };
     const screen = AppState.addEventListener("change", (state) => {
-      if (state === "active") void phone.sync.run("woken");
+      if (state === "active") wake();
     });
     // Before anyone signs in, too: that screen says where to send a text.
     fetchConfig(work).catch(() => undefined);
-    void phone.sync.run("woken");
+    wake();
     return () => {
       network();
       screen.remove();

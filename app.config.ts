@@ -7,6 +7,11 @@ const id = "et.kiflet.driver";
 // Where the backend is; a build for trying the app out can name another.
 const apiUrl = process.env.KIFLET_API_URL ?? "https://app.kiflet.et";
 
+// Pushes reach a phone through Expo's project and Firebase's, neither of which
+// is there yet (docs/migration.md, M0). Without them the app asks for none.
+const expoProject = process.env.KIFLET_EXPO_PROJECT;
+const firebase = process.env.GOOGLE_SERVICES_JSON;
+
 const barlow = "node_modules/@expo-google-fonts/barlow";
 const condensed = "node_modules/@expo-google-fonts/barlow-condensed";
 
@@ -25,6 +30,7 @@ const config: ExpoConfig = {
   android: {
     package: id,
     versionCode: 1,
+    ...(firebase && { googleServicesFile: firebase }),
     // The database stays on the phone: not in Google Drive, nor copied to a
     // new phone (docs/architecture.md, section 10).
     allowBackup: false,
@@ -140,6 +146,7 @@ const config: ExpoConfig = {
   experiments: { typedRoutes: true },
   extra: {
     apiUrl,
+    ...(expoProject && { eas: { projectId: expoProject } }),
     // Where the update screen sends the driver. Both have to be there before a
     // minimum version is ever asked for (docs/migration.md, M6).
     updateUrls: {

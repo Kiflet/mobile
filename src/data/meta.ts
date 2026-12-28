@@ -75,6 +75,8 @@ interface Values {
   look: Look;
   config: { etag: string | null; config: unknown };
   lease: { holder: string; until: number };
+  /** The notification tapped last, which Android may bring again. */
+  tapped: string;
   /** The version of the app the server refused as too old (src/data/version.ts). */
   too_old: string;
   [profile: `profile:${string}`]: Profile;
@@ -86,6 +88,8 @@ interface Values {
    * left it to another, by the server's clock.
    */
   [left: `left:${string}`]: number;
+  /** When the server was last told where to notify this phone, in this sign-in. */
+  [push: `push:${string}`]: number;
   /** Where the driver's next sync carries on from. Never read, only sent back. */
   [cursor: `cursor:${string}`]: { schema: number; cursor: string };
 }

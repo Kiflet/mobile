@@ -135,8 +135,10 @@ Some of these can't change after the first store release.
       to run a closed test with 12 testers for 14 days before production.
       The upload key managed by EAS.
 - [ ] **Expo organization and project** (owner: the Kiflet organization),
-      EAS plan.
-- [ ] **Firebase project** for FCM (Android push), its key in EAS.
+      EAS plan. Its ID goes to the builds as `KIFLET_EXPO_PROJECT`, and an
+      access token to the backend (`EXPO_ACCESS_TOKEN`).
+- [ ] **Firebase project** for FCM (Android push), its key in EAS, and its
+      `google-services.json` to the builds as `GOOGLE_SERVICES_JSON`.
 - [ ] **GitHub Packages:** CI reads `@kiflet/api`, and the backend's and the
       sandbox's images, with each run's own token, once each package's
       settings let this repository read it (Package settings, "Manage
@@ -326,7 +328,10 @@ the pilot, behind the same `src/location` interface.
    them. Nothing goes inline: that is the PWA's way.
 3. **Push:** token registration (`POST /api/v1/driver/push-token`), the
    four kinds of push, a sync on arrival, the right screen on tap, the
-   Android channels.
+   Android channels, and asking to be allowed notifications. Built, and
+   silent until M0's Expo and Firebase projects are there. CI's emulator,
+   which has no Google Play, taps what a push would have carried; one sent
+   by the backend and received on a phone is still to be seen.
 
 ## M6: tests, review and the pilot
 

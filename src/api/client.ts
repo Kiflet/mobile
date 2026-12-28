@@ -143,6 +143,16 @@ export function createApi(options: ApiOptions) {
     signOut: (token: string) =>
       take(client.POST("/driver/logout", { headers: headers(token) })),
 
+    /** Says where to notify this phone, for as long as this sign-in lasts. */
+    registerPush: (token: string, body: Schema<"PushToken">) =>
+      take(
+        client.POST("/driver/push-token", {
+          body,
+          bodySerializer: plain,
+          headers: headers(token),
+        }),
+      ),
+
     /** The config and its ETag, or null when `etag` still names it. */
     async config(etag: string | null) {
       const { data, response } = await answered(

@@ -160,6 +160,14 @@ describe("what is asked of the phone", () => {
     expect(gps.asked).toHaveLength(1);
   });
 
+  test("its notification again, once the driver allows notifications", async () => {
+    const { gps, recorder } = await trip({ id: "load-1", status: "in_transit" });
+    await recorder.showNotice();
+    expect(gps.notices).toEqual(["recording", "recording"]);
+    await recorder.look();
+    expect(gps.notices).toHaveLength(2);
+  });
+
   test("little on a low battery, until it charges", async () => {
     const { phone, gps, told, fix } = await trip(load);
     phone.battery = { ...phone.battery, battery: 0.15 };

@@ -16,6 +16,7 @@ on:
       - src/api/**
       - src/data/**
       - src/domain/**
+      - src/push/**
       - src/session/**
       - src/sync/**
       - src/uploads/**
@@ -32,7 +33,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  BACKEND: 04fe9901c6dbe2344a96d65c1054d55aee07facf
+  BACKEND: 0eb050b4fe5afa1d5208f53b38e9353d61113a07
 
 jobs:
   conformance:

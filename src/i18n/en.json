@@ -102,7 +102,9 @@
     "paused": "Your company's Kiflet account is paused. What you record is kept on this phone, and goes when the account is back.",
     "full": "Your phone is almost full. Kiflet may stop recording your trip.",
     "fullUses": "Kiflet itself uses {{size}}.",
-    "freeSpace": "Free space"
+    "freeSpace": "Free space",
+    "silent": "Kiflet isn't allowed to tell you about new loads and messages.",
+    "allow": "Allow"
   },
   "load": {
     "pickup": "Pickup {{when}}",
@@ -122,7 +124,9 @@
     "updateProblem": "Update the problem",
     "gone": "This load isn't with you any more.",
     "goneHelp": "The office took it off you, or it was over a week ago. Call the office if you didn't expect it.",
-    "home": "Back to Home"
+    "home": "Back to Home",
+    "coming": "Getting load {{ref}}…",
+    "comingHelp": "It appears here as soon as the phone has a signal."
   },
   "report": {
     "whyDelay": "Why are you late?",
@@ -367,5 +371,13 @@
     "title": "Your phone is full",
     "help": "Kiflet can't open until there is some space. What you recorded is safe: don't delete Kiflet.",
     "again": "Try again"
+  },
+  "notices": {
+    "work": "New work",
+    "workHelp": "New loads, and what the office changes in yours.",
+    "messages": "Messages",
+    "messagesHelp": "What the office writes to you.",
+    "app": "Your account",
+    "appHelp": "When you have to sign in again."
   }
 }

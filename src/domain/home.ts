@@ -63,7 +63,10 @@ export function sendingOf(now: {
 
 /** What stands in the driver's way, and Home's banner says. */
 export type Warning =
-  "paused" | "full" | Extract<Recording, "denied" | "imprecise" | "off" | "stopped">;
+  | "paused"
+  | "full"
+  | "silent"
+  | Extract<Recording, "denied" | "imprecise" | "off" | "stopped">;
 
 const isBlocked = (recording: Recording | null) =>
   recording === "denied" ||
@@ -80,9 +83,12 @@ export function warningOf(now: {
   recording: Recording | null;
   /** Free on the phone, in KB; null until it is known. */
   freeKb: number | null;
+  /** Whether Kiflet may show notifications; null until it is known. */
+  mayNotify: boolean | null;
 }): Warning | null {
   if (now.state.trouble === "paused") return "paused";
   if (isBlocked(now.recording)) return now.recording;
   if (now.freeKb !== null && isAlmostFull(now.freeKb)) return "full";
+  if (now.mayNotify === false) return "silent";
   return null;
 }
