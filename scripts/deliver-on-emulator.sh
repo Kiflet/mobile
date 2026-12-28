@@ -78,6 +78,12 @@ turn() {
   delivery_failed "the pad didn't turn with the phone"
 }
 
+# The driver's language, and the colours: both were chosen in the menu.
+prefer() {
+  ask "UPDATE settings SET value = json_quote('$1') WHERE key = 'language';
+    UPDATE meta SET value = json_quote('$2') WHERE key = 'look';"
+}
+
 adb shell am force-stop "$app"
 ask "UPDATE shipments SET status = 'arrived' WHERE id = 'load-2';
   UPDATE meta SET value = json_set(value, '\$.retryAt',
@@ -119,7 +125,7 @@ see "$(words en deliver.signAgain)" deliver-signed-day
 
 # Android closes an app whenever it needs the memory: all of it is still there.
 adb shell am force-stop "$app"
-ask "UPDATE meta SET value = json_set(value, '\$.code', 'am') WHERE key = 'language';"
+prefer am night
 near="$(words am deliver.near)"
 start yes
 follow loads/load-2/deliver
@@ -127,7 +133,7 @@ see "${near%%\{*}" deliver-night
 reach "$(words am deliver.signAgain)"
 see "$(words am deliver.signAgain)" deliver-signed-night
 adb shell am force-stop "$app"
-ask "UPDATE meta SET value = json_set(value, '\$.code', 'en') WHERE key = 'language';"
+prefer en day
 near="$(words en deliver.near)"
 start no
 reach "$(words en deliver.title)"
